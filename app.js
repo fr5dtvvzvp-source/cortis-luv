@@ -64,7 +64,7 @@ const ago=t=>{const m=Math.floor((Date.now()-new Date(t))/60000);return m<1?'방
 const kstHour=()=>Number(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',hour:'numeric',hour12:false}).format(new Date()))%24;
 const isOpen=()=>kstHour()>=S.settings.start_hour&&kstHour()<S.settings.end_hour;
 const nick=id=>(S.profiles[id]&&S.profiles[id].nickname)||'알 수 없음';
-const members=()=>Object.values(S.profiles).filter(p=>p.id!==S.me.id&&p.approved);
+const members=()=>Object.values(S.profiles).filter(p=>p.id!==S.me.id&&p.approved).sort((a,b)=>a.nickname.localeCompare(b.nickname,'ko'));
 function av(p,n=44){const e=h('div',{class:'av',style:`width:${n}px;height:${n}px;font-size:${Math.round(n*.45)}px`});if(p&&typeof p.avatar==='string'&&p.avatar.startsWith('data:image/jpeg'))e.append(h('img',{src:p.avatar,alt:''}));else e.textContent=((p&&p.nickname)||'?').slice(0,1);return e}
 function shrink(f,max,sq,q){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');let sw=im.width,sh=im.height,sx=0,sy=0;if(sq){const m=Math.min(sw,sh);sx=(sw-m)/2;sy=(sh-m)/2;sw=sh=m;c.width=c.height=max}else{const k=Math.min(1,max/Math.max(sw,sh));c.width=Math.round(sw*k);c.height=Math.round(sh*k)}c.getContext('2d').drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);sq?res(c.toDataURL('image/jpeg',q)):c.toBlob(b=>b?res(b):rej(new Error('사진을 불러오지 못했어요')),'image/jpeg',q)};im.onerror=()=>rej(new Error('사진을 불러오지 못했어요'));im.src=r.result};r.readAsDataURL(f)})}
 
@@ -103,7 +103,7 @@ async function loadView(first){
   if(t==='admin'){
     S.pend=ok(await sb.from('profiles').select('id,nickname,avatar,approved,is_test').eq('approved',false));
     S.alog=S.me.is_owner?ok(await sb.rpc('admin_items')):[];
-    S.tbox=S.me.is_owner?ok(await sb.rpc('admin_test_inbox')):null;S.mlim=ok(await sb.from('profiles').select('id,nickname,daily_limit,is_admin,is_owner').eq('approved',true).eq('is_test',false).order('created_at'));if(S.asTest&&S.tbox)S.tstk=ok(await sb.rpc('sticker_list',{p_board:S.tbox.id}));
+    S.tbox=S.me.is_owner?ok(await sb.rpc('admin_test_inbox')):null;S.mlim=ok(await sb.from('profiles').select('id,nickname,daily_limit,is_admin,is_owner').eq('approved',true).eq('is_test',false).order('nickname'));S.mlim.sort((a,b)=>a.nickname.localeCompare(b.nickname,'ko'));if(S.asTest&&S.tbox)S.tstk=ok(await sb.rpc('sticker_list',{p_board:S.tbox.id}));
   }
 }
 const act=async f=>{try{await f();await loadView();render()}catch(e){toast(msg(e))}};
@@ -232,7 +232,7 @@ function questionCard(q){const cm=S.qcs.filter(c=>c.question_id===q.id),open=S.q
     open?h('div',{style:'margin-top:10px'},cm.map(c=>{const cu=S.profiles[c.author]||{nickname:'알 수 없음'};return h('div',{class:'row',style:'margin:6px 0'},av(cu,28),h('div',{class:'grow'},h('b',{},cu.nickname+' '),c.body,h('div',{class:'sub'},ago(c.created_at))),(c.author===S.me.id||q.mine||S.me.is_admin)?h('button',{class:'ghost',style:'padding:2px 10px',on:{click:()=>act(async()=>ok(await sb.rpc('question_comment_delete',{p_id:c.id})))}},'삭제'):null)}),h('div',{class:'row',style:'margin-top:8px'},ci,h('button',{on:{click:send}},'등록'))):null)}
 function askView(){const cnt=h('span',{class:'sub'},S.qdraft.length+'/200');const sug=h('div',{style:'display:none;margin-top:6px;flex-wrap:wrap;gap:6px'});
   const t=h('textarea',{maxlength:'200',rows:'3',placeholder:'익명으로 질문해 보세요. @를 쓰면 사람을 부를 수 있어요','aria-label':'익명질문'});t.value=S.qdraft;
-  const people=()=>Object.values(S.profiles).filter(p=>p.approved&&!p.is_test&&p.id!==S.me.id);
+  const people=()=>Object.values(S.profiles).filter(p=>p.approved&&!p.is_test&&p.id!==S.me.id).sort((a,b)=>a.nickname.localeCompare(b.nickname,'ko'));
   const upd=()=>{S.qdraft=t.value;cnt.textContent=S.qdraft.length+'/200';const pos=t.selectionStart==null?t.value.length:t.selectionStart;const m=t.value.slice(0,pos).match(/@([^\s@]*)$/);sug.replaceChildren();if(!m){sug.style.display='none';return}const q=m[1].toLowerCase();const list=people().filter(p=>p.nickname.toLowerCase().includes(q)).slice(0,8);if(!list.length){sug.style.display='none';return}sug.style.display='flex';list.forEach(p=>sug.append(h('button',{class:'ghost',style:'padding:4px 12px',on:{click:()=>{const pos2=t.selectionStart==null?t.value.length:t.selectionStart;const before=t.value.slice(0,pos2).replace(/@([^\s@]*)$/,'@'+p.nickname+' ');t.value=before+t.value.slice(pos2);S.qtags[p.id]=p.nickname;t.focus();t.setSelectionRange(before.length,before.length);upd()}}},'@'+p.nickname)))};
   t.addEventListener('input',upd);t.addEventListener('keyup',e=>{if(e.key.startsWith('Arrow'))upd()});t.addEventListener('click',upd);
   const post=()=>{const x=t.value.trim();if(!x)return toast('질문을 적어 주세요');const tags=Object.keys(S.qtags).filter(id=>x.includes('@'+S.qtags[id]));act(async()=>{ok(await sb.rpc('question_add',{p_body:x.slice(0,200),p_tags:tags}));S.qdraft='';S.qtags={}})};
