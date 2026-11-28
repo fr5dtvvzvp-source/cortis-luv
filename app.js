@@ -271,7 +271,6 @@ function ytId(u){try{const x=new URL(u.startsWith('http')?u:'https://'+u);const 
     chalk(S.stk,mine,id),
     mine?null:h('div',{class:'card'},h('div',{class:'sub'},'오늘 남은 스티커 '+S.sleft+'개 (매일 5개씩 채워져요)'),h('div',{class:'sub'},'스티커를 고르면 칠판 가운데에 나타나요. 끌어서 옮긴 뒤 붙이기 버튼을 눌러요'),h('div',{class:'row',style:'flex-wrap:wrap;margin-top:6px'},STK.map(([k,nm])=>{const b=h('button',{class:S.pk===k?'':'ghost','aria-pressed':String(S.pk===k),'aria-label':'스티커 '+nm,on:{click:()=>{if(S.pk===k)S.pk=null;else{S.pk=k;S.px=50;S.py=50}render()}}},stkIc(k,34));b.disabled=!S.sleft;return b}),S.pk?h('div',{class:'row',style:'width:100%;margin-top:6px'},h('button',{on:{click:()=>{if(!S.sleft)return toast('오늘 붙일 수 있는 스티커를 모두 썼어요');act(async()=>{ok(await sb.rpc('add_sticker',{p_board:id,p_kind:S.pk,p_x:S.px,p_y:S.py}));S.pk=null})}}},'붙이기'),h('button',{class:'ghost',on:{click:()=>{S.pk=null;render()}}},'취소')):null)),
     h('h2',{style:'margin-top:16px'},'방명록'),
-    mine?null:h('p',{class:'sub'},'내가 쓴 방명록만 내게 보여요.'),
     mine?null:h('div',{class:'card'},t,h('div',{class:'row',style:'margin-top:8px'},h('label',{class:'row grow'},an,'익명'),h('button',{on:{click:()=>{const x=t.value.trim();if(x)act(async()=>{ok(await sb.from('guest').insert({board:id,author:S.me.id,anon:an.checked,body:x.slice(0,100)}))})}}},'남기기'))),
     S.gb.map(g=>{const ed=S.edit===g.id,ei=h('input',{value:g.body,maxlength:'100'});
       return h('div',{class:'card'},h('div',{class:'sub'},(g.anon?'익명'+(g.author_nick?'('+g.author_nick+')':''):(g.author_nick||'알 수 없음'))+' · '+when(g.created_at)),
