@@ -14,7 +14,7 @@ fun:'<path d="M20 38q3-4 6 0M38 38q3-4 6 0"/><path d="M26 44q6 12 12 0z" fill="#
 function ico(k,n=48){const s=document.createElement('span');s.style.cssText='display:inline-flex;flex:none';s.setAttribute('role','img');s.setAttribute('aria-label',(ITEMS.find(i=>i[0]===k)||[0,0,'아이콘'])[2]);s.innerHTML='<svg width="'+n+'" height="'+n+'" viewBox="0 0 64 64">'+BASE+'<g fill="none" stroke="#6b3a2e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">'+(F[k]||F.cute)+'</g></svg>';return s}
 const custImg=(u,n=56)=>{const e=h('img',{alt:'커스텀 아이템',style:'width:'+n+'px;height:'+n+'px;object-fit:cover;border-radius:14px;flex:none'});if(typeof u==='string'&&u.startsWith('data:image/'))e.src=u;return e};
 const item=(t,r)=>{if(t==='custom')return ['custom',custImg(r&&r.custom_img,56),(r&&r.custom_name)||'커스텀'];const i=ITEMS.find(x=>x[0]===t)||['?','','?'];return [i[0],ico(i[0],56),i[2]]};
-const PATHS={
+const PATHS={x:'<path d="M18 18L46 46M46 18L18 46"/>',
 pencil:'<path d="M12 52l4-12L42 14l8 8-26 26z" fill="#ffd84d"/><path d="M12 52l4-12 8 8z" fill="#ffe0c2"/><path d="M42 14l8 8 4-4q3-5-4-9q-5-2-8 5z" fill="#ff8aa5"/>',
 book:'<path d="M8 12q12-4 24 2v38q-12-6-24-2z" fill="#bfe0ff"/><path d="M56 12q-12-4-24 2v38q12-6 24-2z" fill="#dcecff"/><path d="M14 22q6-2 12 1M14 30q6-2 12 1M38 23q6-3 12-1"/>',
 backpack:'<path d="M20 14q0-6 12-6t12 6"/><rect x="12" y="14" width="40" height="42" rx="12" fill="#ffc9d6"/><rect x="20" y="36" width="24" height="14" rx="5" fill="#fff3bf"/><path d="M20 26h24"/>',
@@ -112,7 +112,7 @@ const act=async f=>{try{await f();await loadView();render()}catch(e){toast(msg(e
 const signOut=async()=>{await sb.auth.signOut();S.user=null;S.me=null;S.admin=false;S.mv=false;S.am=null;S.page=null;render()};
 let VER=null;
 async function verKey(){const g=async u=>{const r=await fetch(u,{method:'HEAD',cache:'no-store'});return r.headers.get('etag')||(r.headers.get('last-modified')||'')+(r.headers.get('content-length')||'')};return (await g('app.js'))+'|'+(await g('./'))}
-function verBusy(){const a=document.activeElement;return !!(S.crop||S.sheet||S.draft||S.qdraft||S.eh||S.et||S.pk||(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')))}
+function verBusy(){const a=document.activeElement;return !!(S.crop||S.sheet||S.pop||S.draft||S.qdraft||S.eh||S.et||S.pk||(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')))}
 async function chkVer(){try{const k=await verKey();if(VER===null){VER=k;return}if(k!==VER&&!verBusy()){toast('새 버전이 나왔어요. 새로고침할게요');setTimeout(()=>location.reload(),1200)}}catch(e){}}
 chkVer();setInterval(chkVer,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});
 
@@ -137,7 +137,7 @@ function render0(){
   const mine=S.profiles[S.me.id]||S.me;
   a.append(S.admin?(S.asTest&&S.me.is_owner?testView():adminView()):S.page?pageView():S.tab==='home'?homeView(mine):S.tab==='feed'?feedView():S.tab==='ask'?askView():inboxView());
   if(!S.admin)a.append(h('nav',{},...[['home',[ic('home'),' 홈']],['feed',[ic('chick'),' 코르위터']],['ask',[ic('ask'),' 익명질문']],['inbox',[ic('mail'),' 받은함'+(S.inbox.length+S.notes.length?' '+(S.inbox.length+S.notes.length):'')]]].map(([k,l])=>h('button',{class:S.tab===k&&!S.page?'':'ghost',style:'position:relative',on:{click:()=>go(()=>{S.tab=k;S.page=null})}},l,S.news&&S.news[k]&&!(S.tab===k&&!S.page)?h('span',{'aria-label':'새 글',style:'position:absolute;top:2px;right:6px;width:10px;height:10px;border-radius:50%;background:#ff3b3b;border:2px solid var(--line)'}):null))));
-  if(S.sheet)a.append(sheetView());if(S.crop)a.append(cropView());if(S.nopen)a.append(notiSheet());
+  if(S.sheet)a.append(sheetView());if(S.crop)a.append(cropView());if(S.nopen)a.append(notiSheet());if(S.pop)a.append(popView());
 }
 async function go(f){S.et=false;S.eh=false;S.pk=null;S.sel=null;f();try{await loadView()}catch(e){toast(msg(e))}render()}
 function bellBtn(){const n=S.noti.filter(x=>!x.is_read).length;return h('button',{class:'ghost','aria-label':'알림'+(n?' '+n+'개':''),style:'position:relative;padding:4px 8px',on:{click:()=>{S.nopen=true;render()}}},ic('bell',22),n?h('span',{style:'position:absolute;top:-3px;right:-3px;width:13px;height:13px;border-radius:50%;background:#ff3b3b;border:2px solid var(--line)'}):null)}function notiSheet(){const close=()=>{S.nopen=false;render()};const open=n=>{S.nopen=false;const t=n.target||'inbox';n.is_read=true;S.noti=S.noti.map(x=>x.id===n.id?n:x);sb.from('notifications').update({is_read:true}).eq('id',n.id).then(()=>{});go(()=>{S.admin=t==='admin'&&!!S.me.is_admin;S.am=S.admin?'pend':null;S.asTest=false;S.sheet=null;if(t.startsWith('page:')){S.page=t.slice(5)}else{S.page=null;S.tab=t==='feed'?'feed':t==='ask'?'ask':'inbox'}})};const readAll=()=>{const ids=S.noti.filter(x=>!x.is_read).map(x=>x.id);if(!ids.length)return;S.noti=S.noti.map(x=>({...x,is_read:true}));sb.from('notifications').update({is_read:true}).in('id',ids).then(()=>{});render()};return h('div',{class:'mask',on:{click:e=>{if(e.target.classList.contains('mask'))close()}}},h('div',{class:'sheet',role:'dialog','aria-label':'알림',style:'max-height:80vh;overflow:auto'},h('div',{class:'row'},h('h2',{class:'grow',style:'margin:0'},'알림'),h('button',{class:'ghost',style:'padding:2px 10px;font-size:10.33px',on:{click:readAll}},'모두 읽음')),S.noti.length?S.noti.map(n=>h('button',{class:'ghost',style:'display:flex;width:100%;margin:6px 0;text-align:left;box-shadow:none;border-radius:18px;gap:8px;align-items:center;'+(n.is_read?'color:#b9b0ab;border-color:#ddd5d0;background:transparent;font-weight:400':''),on:{click:()=>open(n)}},h('span',{class:'grow'},n.body,h('span',{style:'display:block;font-size:10.33px;font-weight:400;opacity:.8'},ago(n.created_at))))):h('p',{class:'sub',style:'margin-top:12px'},'아직 알림이 없어요.'),h('p',{},h('button',{class:'ghost',on:{click:close}},'닫기'))))}function head(){return h('div',{class:'row cloud'},h('button',{class:'ghost',style:'padding:0;border:none;background:none;box-shadow:none;border-radius:50%','aria-label':'새로고침',on:{click:()=>location.reload()}},ico('cute',40)),h('h1',{class:'grow'},'CorTis.luv'),S.me.is_admin&&h('button',{class:'ghost',on:{click:()=>go(()=>{S.admin=!S.admin;S.asTest=false;S.sheet=null})}},S.admin?'참여 화면 보기':'관리 화면 보기'),S.mv&&!S.admin?h('button',{class:'ghost',on:{click:()=>go(()=>{S.mv=false})}},'관리자 시점으로'):(S.me.is_admin&&!S.admin?h('button',{class:'ghost',on:{click:()=>go(()=>{S.mv=true;S.page=null;S.tab='home'})}},'회원 시점'):null),bellBtn())}
@@ -207,18 +207,24 @@ function noteForm(to){
   return [t,h('div',{style:'margin:8px 0'},k),h('label',{class:'row'},an,'익명으로 보내기'),h('p',{},h('button',{on:{click:()=>{const x=t.value.trim();if(!x)return toast('내용을 입력해 주세요');S.sheet=null;act(async()=>{ok(await sb.rpc('send_note',{p_receiver:to,p_kind:k.value,p_anon:an.checked,p_body:x}));toast('쪽지를 보냈어요')})}}},'쪽지 보내기'))];
 }
 
+function noteIco(n){const s=document.createElement('span');s.style.cssText='display:inline-flex;flex:none';s.setAttribute('aria-hidden','true');s.innerHTML='<svg width="44" height="44" viewBox="0 0 64 64"><g stroke="#6b3a2e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M14 8h30l8 8v40a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3z" fill="#fff3c9"/><path d="M44 8v8h8" fill="#ffe08a"/><path d="M19 26h26M19 34h26M19 42h16"/><path d="M45 50l-3-3a2.2 2.2 0 0 1 3-3a2.2 2.2 0 0 1 3 3z" fill="#ff8aa5"/></g></svg>';return s}
+function noteSender(n){return n.sender_nick||'익명'}
+function popView(){const n=S.notes.find(x=>x.id===S.pop);const close=()=>{S.pop=null;render()};if(!n){S.pop=null;return h('div')}
+  const box=h('div',{class:'card',role:'dialog','aria-label':'쪽지',style:'position:relative;width:calc(100% - 32px);max-width:420px;max-height:80vh;overflow:auto;margin:auto'},
+    h('button',{class:'ghost','aria-label':'닫기',style:'position:absolute;top:8px;right:8px;padding:4px 8px',on:{click:close}},ic('x',18)),
+    h('div',{class:'sub',style:'padding-right:36px'},noteSender(n)+' · '+when(n.created_at)),
+    h('div',{style:'margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere'},n.body));
+  if(n.kind==='reply'){
+    if(n.reply)box.append(h('div',{class:'ban'},'내 답장: '+n.reply));
+    else{const i=h('input',{maxlength:'100',placeholder:'답장은 한 번만 보낼 수 있어요 (100자)','aria-label':'답장'});box.append(h('div',{class:'row',style:'margin-top:8px'},i,h('button',{on:{click:()=>{const x=i.value.trim();if(x)act(async()=>ok(await sb.rpc('reply_note',{p_id:n.id,p_body:x})))}}},'답장')))}
+  }
+  return h('div',{class:'mask',style:'align-items:center',on:{click:e=>{if(e.target.classList.contains('mask'))close()}}},box)}
+function itemGrid(list){return h('div',{style:'display:grid;grid-template-columns:repeat(4,1fr);gap:8px'},...list.map(r=>{const[,e,n]=item(r.kind,r);e.firstChild&&e.firstChild.setAttribute&&e.firstChild.setAttribute('width','44');const lab=h('div',{style:'font-size:10.33px;line-height:1.3;overflow-wrap:anywhere;margin-top:2px'},n);let t=null;return h('button',{class:'ghost',style:'display:flex;flex-direction:column;align-items:center;padding:8px 2px;box-shadow:none;border-radius:18px;min-width:0',on:{click:()=>{lab.textContent=when(r.created_at);clearTimeout(t);t=setTimeout(()=>{lab.textContent=n},1800)}}},e,lab)}))}
 function inboxView(){
-  const noteCard=n=>{
-    const c=h('div',{class:'card'},h('div',{class:'sub'},(n.sender_nick||'익명')+' · '+when(n.created_at)),h('div',{},n.body));
-    if(n.kind==='reply'){
-      if(n.reply)c.append(h('div',{class:'ban'},'내 답장: '+n.reply));
-      else{const i=h('input',{maxlength:'100',placeholder:'답장은 한 번만 보낼 수 있어요 (100자)','aria-label':'답장'});c.append(h('div',{class:'row',style:'margin-top:8px'},i,h('button',{on:{click:()=>{const x=i.value.trim();if(x)act(async()=>ok(await sb.rpc('reply_note',{p_id:n.id,p_body:x})))}}},'답장')))}
-    }
-    return c;
-  };
+  const grid=(list,cell)=>h('div',{style:'display:grid;grid-template-columns:repeat(4,1fr);gap:8px'},...list.map(cell));
   return h('div',{},h('h2',{},'받은 아이템'),
-    S.inbox.length?S.inbox.map(r=>{const[,e,n]=item(r.kind,r);return h('div',{class:'card row',style:'margin:8px 0'},e,h('div',{class:'grow'},h('b',{},n),h('div',{class:'sub'},'누군가 보냈어요 · '+when(r.created_at))))}):h('p',{class:'sub'},'아직 받은 아이템이 없어요.'),
-    h('h2',{style:'margin-top:20px'},'받은 쪽지'),S.notes.length?S.notes.map(noteCard):h('p',{class:'sub'},'아직 받은 쪽지가 없어요.'),
+    S.inbox.length?itemGrid(S.inbox):h('p',{class:'sub'},'아직 받은 아이템이 없어요.'),
+    h('h2',{style:'margin-top:20px'},'받은 쪽지'),S.notes.length?grid(S.notes,n=>h('button',{class:'ghost','aria-label':'쪽지 '+noteSender(n),style:'display:flex;flex-direction:column;align-items:center;padding:8px 2px;box-shadow:none;border-radius:18px;min-width:0',on:{click:()=>{S.pop=n.id;render()}}},noteIco(n),h('div',{style:'font-size:10.33px;line-height:1.3;overflow-wrap:anywhere;margin-top:2px'},noteSender(n)))):h('p',{class:'sub'},'아직 받은 쪽지가 없어요.'),
     S.sent.length?h('h2',{style:'margin-top:20px'},'내 쪽지의 답장'):null,
     S.sent.map(n=>h('div',{class:'card'},h('div',{class:'sub'},n.receiver_nick+'님에게 보낸 쪽지: '+n.body),h('div',{},n.reply))));
 }
