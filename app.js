@@ -113,10 +113,10 @@ function head(){return h('div',{class:'row cloud'},ico('cute',40),h('h1',{class:
 function authView(){
   const login=S.mode==='login';
   const n=h('input',{placeholder:'닉네임 (10자 이내)',maxlength:'10',autocomplete:'username','aria-label':'닉네임'});
-  const p=h('input',{type:'password',placeholder:'비밀번호 (6자 이상)',autocomplete:login?'current-password':'new-password','aria-label':'비밀번호'});
+  const p=h('input',{type:'password',placeholder:'비밀번호 (4자 이상)',autocomplete:login?'current-password':'new-password','aria-label':'비밀번호'});
   const submit=async()=>{
-    const nk=n.value.trim(),pw=p.value;
-    if(!nk||pw.length<6)return toast('닉네임과 6자 이상의 비밀번호를 입력해 주세요');
+    const nk=n.value.trim(),raw=p.value,pw=raw+'~cortis';
+    if(!nk||raw.length<4)return toast('닉네임과 4자 이상의 비밀번호를 입력해 주세요');
     try{
       if(login){const r=await sb.auth.signInWithPassword({email:emailOf(nk),password:pw});if(r.error)throw new Error(/confirm/i.test(r.error.message)?'Supabase의 이메일 확인 설정을 꺼 주세요 (README 참고)':'닉네임 또는 비밀번호가 맞지 않아요')}
       else{
