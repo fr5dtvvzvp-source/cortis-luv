@@ -631,8 +631,8 @@ function ddEditBlock(){const dr=S.ddraft,k=dr.kind;let ed;
  const save=()=>act(async()=>{ok(await sb.rpc('set_my_doodle',{p_data:dOut(dr)}));S.dm=false;S.ddraft=null;toast('저장했어요')});
  const cancel=()=>{S.dm=false;S.ddraft=null;render()};
  return [h('h2',{style:'margin:16px 0 8px'},DK[k]+' 꾸미는 중'),ed,h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'ghost',on:{click:cancel}},'취소'),h('button',{'aria-label':'완료 (저장)',on:{click:save}},ic('pencil',18)))]}
-function dPad(dr){const k=dr.kind,F=k==='flip',cols=DCOL[k];let fi=0,tool={c:cols[0],thick:false,er:false},cur=null,curEl=null,tm=null;
- const arr=()=>F?dr.d.flip[fi]:dr.d[k];const W=()=>tool.thick?(k==='window'?28:14):(k==='window'?14:6);
+function dPad(dr){const k=dr.kind,F=k==='flip',cols=DCOL[k];let fi=0,tool={c:cols[0],thick:false,w:7,er:false},cur=null,curEl=null,tm=null;
+ const arr=()=>F?dr.d.flip[fi]:dr.d[k];const W=()=>k==='window'?tool.w*2:tool.w;
  const total=()=>(F?dr.d.flip.flat():arr()).reduce((a,x)=>a+x.p.length,0);
  const svg=dSvg(k),st=document.createElementNS(NS,'g');svg.append(st);svg.style.cssText+=';touch-action:none;user-select:none;cursor:crosshair';
  const redraw=()=>{st.innerHTML=dStrokes(arr())};redraw();
@@ -647,7 +647,7 @@ function dPad(dr){const k=dr.kind,F=k==='flip',cols=DCOL[k];let fi=0,tool={c:col
  const sm='padding:4px 10px;font-size:10.33px';const btns=[];
  const colB=cols.map(c=>{const b=h('button',{'aria-label':'색 '+c,style:`width:28px;height:28px;padding:0;border-radius:50%;background:${c};border:2.5px solid var(--line);box-shadow:none`,on:{click:()=>{tool.c=c;tool.er=false;sync()}}});btns.push([b,()=>!tool.er&&tool.c===c]);return b});
  const pkI=h('input',{type:'color',value:'#ff8a5c','aria-label':'색 직접 고르기',style:'position:absolute;inset:-6px;width:40px;height:40px;opacity:0;cursor:pointer',on:{input:e=>{const v=e.target.value;tool.c=v;tool.er=false;pk.style.background='radial-gradient(circle,'+v+' 0 36%,transparent 40%),conic-gradient(#ff6b6b,#ffd166,#7bdc7b,#6bc5ff,#c58bff,#ff6b6b)';sync()}}});const pk=h('label',{title:'색 직접 고르기',style:'position:relative;display:inline-block;width:28px;height:28px;border-radius:50%;border:2.5px solid var(--line);overflow:hidden;cursor:pointer;background:conic-gradient(#ff6b6b,#ffd166,#7bdc7b,#6bc5ff,#c58bff,#ff6b6b)'},pkI);btns.push([pk,()=>!tool.er&&!cols.includes(tool.c)]);
- const thick=h('button',{class:'ghost',style:sm,on:{click:()=>{tool.thick=!tool.thick;sync()}}},'굵게'),eraser=h('button',{class:'ghost',style:sm,on:{click:()=>{tool.er=!tool.er;sync()}}},'지우개');
+ const wI=h('input',{type:'range',min:'2',max:'22',step:'1',value:'7','aria-label':'브러쉬 굵기',style:'width:90px;accent-color:#ffb020',on:{input:e=>{tool.w=+e.target.value;wD.style.width=wD.style.height=Math.max(3,Math.min(22,tool.w))+'px'}}}),wD=h('span',{style:'display:inline-block;border-radius:50%;background:#6b5a4a;width:7px;height:7px'}),thick=h('label',{class:'ghost',style:sm+';display:inline-flex;align-items:center;gap:6px;border-radius:14px'},'굵기',wI,h('span',{style:'display:inline-flex;width:22px;height:22px;align-items:center;justify-content:center'},wD)),eraser=h('button',{class:'ghost',style:sm,on:{click:()=>{tool.er=!tool.er;sync()}}},'지우개');
  const sync=()=>{btns.forEach(([b,f])=>{b.style.outline=f()?'3px solid #ffb020':'none';b.style.outlineOffset='2px'});thick.className=tool.thick?'':'ghost';eraser.className=tool.er?'':'ghost';thick.setAttribute('aria-pressed',String(tool.thick));eraser.setAttribute('aria-pressed',String(tool.er))};
  const undo=h('button',{class:'ghost',style:sm,on:{click:()=>{arr().pop();redraw()}}},'되돌리기'),clr=h('button',{class:'ghost',style:sm,on:{click:()=>{arr().length=0;redraw()}}},'전체 지우기');
  const row1=h('div',{class:'row',style:'flex-wrap:wrap;gap:6px'},...colB,pk,thick,eraser),row2=h('div',{class:'row',style:'flex-wrap:wrap;gap:6px;margin-top:8px'},undo,clr);
