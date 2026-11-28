@@ -494,9 +494,9 @@ function dHint(k,t){return `<text x="300" y="${dH(k)/2}" text-anchor="middle" fo
 function dView(dd){const k=dd.kind;let inner='';
  if(k==='cork')inner=dd.d.cork.length?dCork(dd.d.cork):dHint(k,'아직 비어 있어요');
  else if(k==='table')inner=dTable(dd.d.table,-1);
- else if(k==='flip'){const fr=dd.d.flip,live=fr.map((f,i)=>i).filter(i=>fr[i].length);const svg=dSvg(k),g=dG(svg);if(!live.length){g.innerHTML=dHint(k,'아직 그림이 없어요');return svg}
+ else if(k==='flip'){const fr=dd.d.flip,live=fr.map((f,i)=>i).filter(i=>fr[i].length);const svg=dSvg(k),g=dG(svg);if(!live.length){g.innerHTML='';return svg}
   let n=0;const show=()=>{g.innerHTML=dStrokes(fr[live[n%live.length]])};show();if(live.length>1&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){const iv=setInterval(()=>{if(!svg.isConnected){clearInterval(iv);return}n++;show()},350)}return svg}
- else{const a=dd.d[k];inner=a.length?dStrokes(a):dHint(k,'아직 그림이 없어요')}
+ else{const a=dd.d[k];inner=a.length?dStrokes(a):''}
  return dSvg(k,inner)}
 function ddBlock(p,mine,id){const dd=S.dd||dEmpty();if(S.dm&&mine&&S.ddraft)return ddEditBlock();const k=dd.kind;
  const hd=h('div',{class:'row',style:'margin-top:16px'},h('h2',{style:'margin:0'},DK[k]),h('div',{class:'grow'}),mine?h('button',{class:'ghost',style:'padding:2px 10px;font-size:10.33px',on:{click:()=>{S.ddraft=dClean(dOut(dd));S.dm=true;render()}}},'꾸미기'):null,mine?h('button',{class:'ghost',style:'padding:2px 10px;font-size:10.33px',on:{click:()=>{S.dk=k;render()}}},'종류 바꾸기'):null);
