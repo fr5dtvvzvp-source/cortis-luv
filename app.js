@@ -54,8 +54,8 @@ function ensureFontLink(){if(document.getElementById('flink'))return;const l=doc
 function applyStyle(){const r=document.documentElement,i=ST.bg[CUR]||0,b=(BGS[CUR]||[])[i-1];
  if(i>0&&b){r.style.setProperty('--bgimg',bgOf(i));r.style.setProperty('--bgsz',b.sz);r.style.setProperty('--bg',b.c)}
  if(false){ensureFontLink();r.style.setProperty('--ff',"'"+ST.font+"',sans-serif");r.dataset.ff='1'}else{r.style.removeProperty('--ff');delete r.dataset.ff}
- r.style.setProperty('--fw',String(ST.fw));if(ST.fw!==400)r.dataset.fw='1';else delete r.dataset.fw;
- r.style.setProperty('--fs',String(ST.fs/100));if(document.body&&document.body.style.zoom)document.body.style.zoom='';if(!window.__fsd){window.__fsd=1;scaleSheets()}}
+ r.style.setProperty('--fw','400');if(false)r.dataset.fw='1';else delete r.dataset.fw;
+ r.style.setProperty('--fs','1');if(document.body&&document.body.style.zoom)document.body.style.zoom='';if(!window.__fsd){window.__fsd=1;scaleSheets()}}
 function scaleSheets(){const go=rs=>{for(const ru of rs){try{if(ru.cssRules&&!ru.style)go(ru.cssRules);else if(ru.style){const v=ru.style.getPropertyValue('font-size'),m=/^([\d.]+)px$/.exec(v);if(m&&+m[1]<28)ru.style.setProperty('font-size','calc('+m[1]+'px*var(--fs,1))',ru.style.getPropertyPriority('font-size'))}}catch(e){}}};for(const sh of document.styleSheets){try{go(sh.cssRules)}catch(e){}}}
 function styleSave(){try{localStorage.setItem('cl_style',JSON.stringify(ST))}catch(e){}}
 function styleBlock(){const bgs=BGS[CUR]||[],cur=ST.bg[CUR]||0,V=THEMES[CUR].vars;
@@ -67,8 +67,6 @@ function styleBlock(){const bgs=BGS[CUR]||[],cur=ST.bg[CUR]||0,V=THEMES[CUR].var
  return h('div',{},
   h('h2',{style:'margin-top:14px'},'배경'),
   h('div',{style:'display:flex;flex-wrap:wrap;gap:6px'},tb(V['--bgimg']||'none',V['--bgsz']||'auto',V['--bg']||'var(--bg)',cur===0,'기본',pick(0)),...bgs.map((b,k)=>tb(BGU(b.g()),b.sz,b.c,cur===k+1,b.n,pick(k+1)))),
-  h('div',{class:'row',style:'margin-top:12px'},h('b',{class:'grow'},'글자 굵기'),fwL),fwI,
-  h('div',{class:'row',style:'margin-top:8px'},h('b',{class:'grow'},'글자 크기'),fsL),fsI,
   h('div',{style:'margin-top:8px'},h('button',{class:'ghost',style:'padding:2px 10px;font-size:10.33px',on:{click:()=>{ST.font='basic';ST.fw=400;ST.fs=100;ST.bg={};styleSave();applyTheme(CUR);render()}}},'꾸미기 초기화')))}
 
 function applyTheme(id){if(!THEMES[id])id='basic';CUR=id;document.documentElement.dataset.theme=id;const r=document.documentElement.style;for(const k of THVARS)r.removeProperty(k);for(const[k,v]of Object.entries(THEMES[id].vars))r.setProperty(k,v);try{localStorage.setItem('cl_theme',id)}catch(e){}applyStyle()}
