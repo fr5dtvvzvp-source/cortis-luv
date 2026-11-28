@@ -53,7 +53,7 @@ const stkIc=(k,n=34)=>{k=OLD[k]||k;return k==='bunny'?ico('cute',n):ic(k,n)};
 
 const S={user:null,me:null,profiles:{},tab:'home',page:null,admin:false,sheet:null,sk:'item',mode:'login',ready:false,
   settings:{daily_limit:3,start_hour:21,end_hour:24},left:0,inbox:[],notes:[],sent:[],posts:[],likes:[],cmts:[],open:null,draft:'',dimg:null,
-  stk:[],gb:[],sleft:0,edit:null,eh:false,et:false,mlim:[],bgmOn:null,noti:[],nopen:false,nInit:false,asTest:false,tt:'home',tstk:[],pk:null,pend:[],alog:[],am:null,ro:null,news:{},tbox:null,qs:[],qcs:[],qopen:null,qdraft:'',qtags:{},crop:null,cu:null};
+  stk:[],gb:[],sleft:0,edit:null,eh:false,et:false,mlim:[],bgmOn:null,noti:[],nopen:false,nInit:false,asTest:false,tt:'home',tstk:[],pk:null,pend:[],alog:[],nlog:[],am:null,ro:null,news:{},tbox:null,qs:[],qcs:[],qopen:null,qdraft:'',qtags:{},crop:null,cu:null};
 const hex=n=>Array.from(new TextEncoder().encode(n.trim())).map(b=>b.toString(16).padStart(2,'0')).join('');
 const emailOf=n=>'u'+hex(n)+'@'+(EMAIL_DOMAIN||'cortis.luv');
 const ok=r=>{if(r.error)throw r.error;return r.data};
@@ -104,7 +104,7 @@ async function loadView(first){
   }
   if(t==='admin'){
     S.pend=ok(await sb.from('profiles').select('id,nickname,avatar,approved,is_test').eq('approved',false));
-    S.alog=S.me.is_owner?ok(await sb.rpc('admin_items')):[];
+    S.alog=S.me.is_owner?ok(await sb.rpc('admin_items')):[];S.nlog=S.me.is_owner?ok(await sb.rpc('admin_notes')):[];
     S.tbox=S.me.is_owner?ok(await sb.rpc('admin_test_inbox')):null;S.mlim=ok(await sb.from('profiles').select('id,nickname,daily_limit,is_admin,is_owner').eq('approved',true).eq('is_test',false).order('nickname'));S.mlim.sort((a,b)=>a.nickname.localeCompare(b.nickname,'ko'));if(S.asTest&&S.tbox)S.tstk=ok(await sb.rpc('sticker_list',{p_board:S.tbox.id}));
   }
 }
@@ -296,10 +296,11 @@ function adminView(){
       box?h('div',{style:'margin-top:10px'},h('b',{},'실험이가 받은 아이템 '+box.items.length+'개'),h('div',{class:'row',style:'flex-wrap:wrap;margin:6px 0'},box.items.map(r=>r.kind==='custom'?custImg(r.custom_img,40):ico(r.kind,40))),
         h('b',{},'받은 쪽지 '+box.notes.length+'개'),box.notes.map(n=>h('div',{class:'sub'},(n.sender_nick||'익명')+': '+n.body)),
         h('b',{},'받은 방명록 '+box.guest.length+'개'),box.guest.map(g=>h('div',{class:'sub'},(g.author_nick||'알 수 없음')+': '+g.body))):null),
+    nlog:()=>h('div',{class:'card'},h('h2',{},'쪽지 발송 내역'),S.nlog.length?S.nlog.map(r=>h('div',{style:'margin:8px 0'},(r.sender_nick||'알 수 없음')+' → '+(r.receiver_nick||'알 수 없음')+(r.anon?' · 익명':''),h('div',{style:'overflow-wrap:anywhere'},r.body),r.reply?h('div',{class:'sub'},'답장: '+r.reply):null,h('div',{class:'sub'},when(r.created_at)))):h('p',{class:'sub'},'아직 보낸 쪽지가 없어요.')),
     log:()=>h('div',{class:'card'},h('h2',{},'아이템 발송 내역'),S.alog.length?S.alog.map(r=>h('div',{style:'margin:6px 0'},(r.sender_nick||'알 수 없음')+' → '+(r.receiver_nick||'알 수 없음')+' · '+item(r.kind,r)[2],h('div',{class:'sub'},when(r.created_at)))):h('p',{class:'sub'},'아직 보낸 아이템이 없어요.'))
   };
   const M=[['pend','가입 승인 대기',S.pend.length?S.pend.length+'명':''],['set','발송 설정',''],['lim','회원별 아이템 개수',''],['sub','부관리자',''],['pw','비밀번호 초기화',''],['del','회원 탈퇴시키기','']];
-  if(S.me.is_owner)M.push(['test','실험용 사람',''],['log','아이템 발송 내역','']);
+  if(S.me.is_owner)M.push(['test','실험용 사람',''],['log','아이템 발송 내역',''],['nlog','쪽지 발송 내역','']);
   if(!S.am||!C[S.am])return h('div',{class:'card'},h('h2',{},'관리 메뉴'),M.map(m=>h('button',{class:'ghost',style:'display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;margin:6px 0;padding:12px 14px',on:{click:()=>go(()=>{S.am=m[0]})}},h('span',{},m[1]),h('span',{class:'sub',style:'margin:0'},(m[2]?m[2]+'  ':'')+'›'))));
   return h('div',{},h('button',{class:'ghost',style:'margin-bottom:8px',on:{click:()=>go(()=>{S.am=null})}},[ic('back',16),' 관리 목록']),C[S.am]());
 }
