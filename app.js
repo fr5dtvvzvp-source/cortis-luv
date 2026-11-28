@@ -433,7 +433,7 @@ function pgSync(){const R=PG.root;if(!R)return;const m=pgMode(),pl=PG.place,cn=p
  if(!pl){R.ov.replaceChildren();return}
  const P=PLC[pl],key=pl+(pl==='play'?m:'');if(key!==PG.key){PG.key=key;PG.mode=m;R.bg.innerHTML=P.bg(m);R.svg.setAttribute('aria-label','광장 · '+PLN[pl]);R.hint.textContent=P.hint;R.title.textContent=PLN[pl];R.pp.replaceChildren();R.bb.replaceChildren()}
  const all=pgAll();R.eq.innerHTML=P.eq(all);
- const seen=new Set();for(const p of all){if(p.act)continue;seen.add(p.id);let g=[...R.pp.children].find(e=>e.dataset.id===p.id);const sig=[p.id,(S.profiles[p.id]||{}).nickname,((S.profiles[p.id]||{}).avatar||'').length,p.say,p.lat>Date.now()-5000?1:0,p.me?1:0].join('|');
+ const seen=new Set();for(const p of all){if(p.act)continue;seen.add(p.id);let g=[...R.pp.children].find(e=>e.dataset.id===p.id);const sig=[p.id,(S.profiles[p.id]||{}).nickname,((S.profiles[p.id]||{}).avatar||'').length,p.say,p.lat>Date.now()-5000?1:0,p.me?1:0,Array.isArray(p.tr)?p.tr.join(','):'',p.px||''].join('|');
   if(!g){g=document.createElementNS(NS,'g');g.dataset.id=p.id;g.style.transition='transform .7s ease-out';g.style.transform=`translate(${p.x}px,${p.y}px)`;R.pp.append(g);g.dataset.sig=''}
   if(g.dataset.sig!==sig){g.dataset.sig=sig;g.innerHTML=pgChar(p,0,0,{k:'w'})}g.style.transform=`translate(${p.x}px,${p.y}px)`}
  [...R.pp.children].forEach(e=>{if(!seen.has(e.dataset.id))e.remove()});
