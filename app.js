@@ -108,6 +108,11 @@ async function loadView(first){
 }
 const act=async f=>{try{await f();await loadView();render()}catch(e){toast(msg(e))}};
 const signOut=async()=>{await sb.auth.signOut();S.user=null;S.me=null;S.admin=false;S.page=null;render()};
+let VER=null;
+async function verKey(){const g=async u=>{const r=await fetch(u,{method:'HEAD',cache:'no-store'});return r.headers.get('etag')||(r.headers.get('last-modified')||'')+(r.headers.get('content-length')||'')};return (await g('app.js'))+'|'+(await g('./'))}
+function verBusy(){const a=document.activeElement;return !!(S.crop||S.sheet||S.draft||S.qdraft||S.eh||S.et||S.pk||(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')))}
+async function chkVer(){try{const k=await verKey();if(VER===null){VER=k;return}if(k!==VER&&!verBusy()){toast('새 버전이 나왔어요. 새로고침할게요');setTimeout(()=>location.reload(),1200)}}catch(e){}}
+chkVer();setInterval(chkVer,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});
 
 /* ───── 화면 ───── */
 function render(){
