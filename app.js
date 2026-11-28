@@ -67,8 +67,8 @@ async function load(){
   S.ready=true;render();
 }
 async function loadView(first){
-  const pr=ok(await sb.from('profiles').select('id,nickname,avatar,title,approved,is_test,bgm_id,bgm_title'));
-  S.profiles={};pr.forEach(p=>S.profiles[p.id]=p);
+  const pr=ok(await sb.from('profiles').select('id,nickname,avatar,title,approved,is_test,bgm_id,bgm_title,is_admin'));
+  S.profiles={};pr.forEach(p=>S.profiles[p.id]=p);const mp=S.profiles[S.me.id];if(mp){S.me.is_admin=mp.is_admin;if(!mp.is_admin)S.admin=false}
   S.settings=ok(await sb.from('settings').select('*').single());
   const[a,b,c]=await Promise.all([sb.rpc('my_inbox'),sb.rpc('my_notes'),sb.rpc('my_sent_replies')]);
   S.inbox=ok(a);S.notes=ok(b);S.sent=ok(c);
@@ -88,7 +88,7 @@ async function loadView(first){
   if(t==='admin'){
     S.pend=ok(await sb.from('profiles').select('id,nickname,avatar,approved,is_test').eq('approved',false));
     S.alog=ok(await sb.rpc('admin_items'));
-    S.tbox=ok(await sb.rpc('admin_test_inbox'));S.mlim=ok(await sb.from('profiles').select('id,nickname,daily_limit').eq('approved',true).eq('is_test',false).order('created_at'));if(S.asTest&&S.tbox)S.tstk=ok(await sb.rpc('sticker_list',{p_board:S.tbox.id}));
+    S.tbox=ok(await sb.rpc('admin_test_inbox'));S.mlim=ok(await sb.from('profiles').select('id,nickname,daily_limit,is_admin,is_owner').eq('approved',true).eq('is_test',false).order('created_at'));if(S.asTest&&S.tbox)S.tstk=ok(await sb.rpc('sticker_list',{p_board:S.tbox.id}));
   }
 }
 const act=async f=>{try{await f();await loadView();render()}catch(e){toast(msg(e))}};
@@ -232,7 +232,7 @@ function adminView(){
     h('div',{class:'card'},h('h2',{},'가입 승인 대기 '+S.pend.length),S.pend.length?S.pend.map(p=>h('div',{class:'row',style:'margin:8px 0'},av(p,36),h('div',{class:'grow'},p.nickname),h('button',{on:{click:()=>act(async()=>ok(await sb.rpc('admin_approve',{p_id:p.id})))}},'승인'),h('button',{class:'ghost',on:{click:()=>{if(confirm(p.nickname+' 님의 신청을 거절할까요?'))act(async()=>ok(await sb.rpc('admin_reject',{p_id:p.id})))}}},'거절'))):h('p',{class:'sub'},'대기 중인 신청이 없어요.')),
     h('div',{class:'card'},h('h2',{},'발송 설정'),h('div',{class:'row'},'하루 개수',li,'개'),h('div',{class:'row',style:'margin-top:8px'},'발송 시간',st,'시 ~',en,'시'),h('p',{class:'sub'},'한국 시간 기준이고, 매일 자정에 개수가 다시 채워져요.'),
       h('p',{},h('button',{on:{click:()=>act(async()=>{ok(await sb.rpc('admin_set_settings',{p_limit:Number(li.value),p_start:Number(st.value),p_end:Number(en.value)}));toast('설정을 저장했어요')})}},'설정 저장'))),
-    h('div',{class:'card'},h('h2',{},'회원별 아이템 개수'),h('p',{class:'sub'},'비워 두면 기본값('+S.settings.daily_limit+'개)이 적용돼요.'),S.mlim.length?S.mlim.map(m=>{const i=h('input',{type:'number',min:'0',max:'50',value:m.daily_limit==null?'':String(m.daily_limit),placeholder:String(S.settings.daily_limit),'aria-label':m.nickname+' 하루 개수'});return h('div',{class:'row',style:'margin:6px 0'},h('div',{class:'grow'},m.nickname),i,h('button',{on:{click:()=>act(async()=>{ok(await sb.rpc('admin_set_member_limit',{p_id:m.id,p_limit:i.value===''?null:Number(i.value)}));toast(m.nickname+'님 개수를 저장했어요')})}},'저장'))}):h('p',{class:'sub'},'승인된 회원이 아직 없어요.')),h('div',{class:'card'},h('h2',{class:'row'},ic('flask',22),'실험용 사람'),h('p',{class:'sub'},'주인장에게만 보이는 가짜 회원이에요. 참여 화면의 가입자 목록에서 아이템·쪽지·스티커·방명록을 보내 보고, 아래에서 받은 내용을 확인해요.'),
+    h('div',{class:'card'},h('h2',{},'회원별 아이템 개수'),h('p',{class:'sub'},'비워 두면 기본값('+S.settings.daily_limit+'개)이 적용돼요.'),S.mlim.length?S.mlim.map(m=>{const i=h('input',{type:'number',min:'0',max:'50',value:m.daily_limit==null?'':String(m.daily_limit),placeholder:String(S.settings.daily_limit),'aria-label':m.nickname+' 하루 개수'});return h('div',{class:'row',style:'margin:6px 0'},h('div',{class:'grow'},m.nickname),i,h('button',{on:{click:()=>act(async()=>{ok(await sb.rpc('admin_set_member_limit',{p_id:m.id,p_limit:i.value===''?null:Number(i.value)}));toast(m.nickname+'님 개수를 저장했어요')})}},'저장'))}):h('p',{class:'sub'},'승인된 회원이 아직 없어요.')),h('div',{class:'card'},h('h2',{},'부관리자'),h('p',{class:'sub'},'부관리자는 주인장과 같은 권한을 가져요. 주인장은 바꿀 수 없어요.'),S.mlim.length?S.mlim.map(m=>h('div',{class:'row',style:'margin:6px 0'},h('div',{class:'grow'},m.nickname+(m.is_owner?' · 주인장':m.is_admin?' · 부관리자':'')),m.is_owner||m.id===S.me.id?null:h('button',{class:m.is_admin?'ghost':'',on:{click:()=>act(async()=>{ok(await sb.rpc('admin_set_sub',{p_id:m.id,p_on:!m.is_admin}));toast(m.is_admin?'부관리자를 해제했어요':'부관리자로 지정했어요')})}},m.is_admin?'해제':'지정'))):h('p',{class:'sub'},'승인된 회원이 아직 없어요.')),h('div',{class:'card'},h('h2',{class:'row'},ic('flask',22),'실험용 사람'),h('p',{class:'sub'},'주인장에게만 보이는 가짜 회원이에요. 참여 화면의 가입자 목록에서 아이템·쪽지·스티커·방명록을 보내 보고, 아래에서 받은 내용을 확인해요.'),
       T?h('div',{class:'row',style:'flex-wrap:wrap'},h('div',{class:'grow'},'실험이가 만들어져 있어요'),h('button',{on:{click:()=>go(()=>{S.asTest=true;S.tt='home'})}},'실험이 시점 보기'),h('button',{class:'ghost',on:{click:()=>act(async()=>ok(await sb.rpc('admin_remove_test')))}},'지우기')):h('button',{on:{click:()=>act(async()=>ok(await sb.rpc('admin_make_test')))}},'실험용 사람 만들기'),
       box?h('div',{style:'margin-top:10px'},h('b',{},'실험이가 받은 아이템 '+box.items.length+'개'),h('div',{class:'row',style:'flex-wrap:wrap;margin:6px 0'},box.items.map(r=>ico(r.kind,40))),
         h('b',{},'받은 쪽지 '+box.notes.length+'개'),box.notes.map(n=>h('div',{class:'sub'},(n.sender_nick||'익명')+': '+n.body)),
