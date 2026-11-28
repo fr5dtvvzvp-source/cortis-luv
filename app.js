@@ -81,7 +81,7 @@ async function load(){
   S.ready=true;render();
 }
 async function loadView(first){
-  const pr=ok(await sb.from('profiles').select('id,nickname,avatar,title,approved,is_test,bgm_id,bgm_title,is_admin,is_owner'));
+  const pr=ok(await sb.from('profiles').select('id,nickname,avatar,title,approved,is_test,bgm_id,bgm_title,is_admin,is_owner,status'));
   S.profiles={};pr.forEach(p=>S.profiles[p.id]=p);const mp=S.profiles[S.me.id];if(mp){S.me.is_admin=mp.is_admin;S.me.is_owner=mp.is_owner;if(!mp.is_admin)S.admin=false}
   S.settings=ok(await sb.from('settings').select('*').single());
   const[a,b,c]=await Promise.all([sb.rpc('my_inbox'),sb.rpc('my_notes'),sb.rpc('my_sent_replies')]);
@@ -150,15 +150,15 @@ function authView(){
 }
 
 function homeView(mine){
-  const ni=h('input',{value:mine.nickname,maxlength:'10','aria-label':'닉네임'});
+  const ni=h('input',{value:mine.nickname,maxlength:'10','aria-label':'닉네임'}),si=h('input',{value:mine.status||'',maxlength:'20',placeholder:'님은 지금… (20자 이내)','aria-label':'상태 메시지'});
   const f=h('input',{type:'file',accept:'image/*',style:'display:none',on:{change:e=>{const x=e.target.files[0];e.target.value='';if(x)startCrop(x)}}});
-  const save=()=>{const n=ni.value.trim();if(!n)return;act(async()=>{ok(await sb.from('profiles').update({nickname:n}).eq('id',S.me.id));S.me.nickname=n;S.eh=false;toast('저장했어요')})};
+  const save=()=>{const n=ni.value.trim();if(!n)return;act(async()=>{ok(await sb.from('profiles').update({nickname:n,status:si.value.trim().slice(0,20)||null}).eq('id',S.me.id));S.me.nickname=n;S.eh=false;toast('저장했어요')})};
   return h('div',{},
-    h('div',{class:'card'},h('div',{class:'row'},S.eh?h('button',{class:'ghost',style:'padding:0;border-radius:50%','aria-label':'프로필 사진 바꾸기',on:{click:()=>f.click()}},av(mine,64)):av(mine,64),f,S.eh?ni:h('b',{class:'grow'},mine.nickname),S.eh?h('button',{on:{click:save}},'저장'):null),h('div',{class:'row',style:'margin-top:6px;gap:6px'},h('button',{class:'ghost',style:'padding:2px 10px;font-size:10.33px',on:{click:()=>{S.eh=!S.eh;render()}}},S.eh?'취소':'수정'),outBtn()),
+    h('div',{class:'card'},h('div',{class:'row'},S.eh?h('button',{class:'ghost',style:'padding:0;border-radius:50%','aria-label':'프로필 사진 바꾸기',on:{click:()=>f.click()}},av(mine,64)):av(mine,64),f,S.eh?ni:h('b',{class:'grow'},mine.nickname),S.eh?h('button',{on:{click:save}},'저장'):null),S.eh?h('div',{style:'margin-top:8px'},si):(mine.status?h('div',{style:'margin-top:4px'},h('span',{style:'font-size:11.33px;color:#b9b0ab;font-weight:400'},'님은 지금 '+mine.status)):null),h('div',{class:'row',style:'margin-top:6px;gap:6px'},h('button',{class:'ghost',style:'padding:2px 10px;font-size:10.33px',on:{click:()=>{S.eh=!S.eh;render()}}},S.eh?'취소':'수정'),outBtn()),
       h('div',{class:'ban',style:'border-radius:22px'},'오늘 남은 아이템 '+S.left+'개',h('div',{class:'sub'},'발송 시간 '+S.settings.start_hour+':00~'+S.settings.end_hour+':00 '+(isOpen()?'(지금 보낼 수 있어요)':'(지금은 보낼 수 없어요)')))),
     h('p',{},h('button',{class:'ghost',on:{click:()=>go(()=>{S.page=S.me.id})}},[ic('home',18),' 내 페이지'])),
     h('h2',{style:'margin-top:20px'},'가입한 사람들 '+members().length),
-    members().length?members().map(p=>h('div',{class:'card row',style:'margin:8px 0'},h('button',{class:'ghost',style:'padding:0;border-radius:50%','aria-label':p.nickname+' 페이지',on:{click:()=>go(()=>{S.page=p.id})}},av(p)),h('div',{class:'grow'},p.nickname),h('button',{on:{click:()=>{S.sheet=p.id;S.sk='item';S.cu=null;render()}}},'보내기'))):h('p',{class:'sub'},'아직 가입한 사람이 없어요. 승인되면 여기에 나타나요.'));
+    members().length?members().map(p=>h('div',{class:'card row',style:'margin:8px 0'},h('button',{class:'ghost',style:'padding:0;border-radius:50%','aria-label':p.nickname+' 페이지',on:{click:()=>go(()=>{S.page=p.id})}},av(p)),h('div',{class:'grow'},h('b',{},p.nickname),p.status?h('span',{style:'font-size:11.33px;color:#b9b0ab;font-weight:400'},' 님은 지금 '+p.status):null),h('button',{on:{click:()=>{S.sheet=p.id;S.sk='item';S.cu=null;render()}}},'보내기'))):h('p',{class:'sub'},'아직 가입한 사람이 없어요. 승인되면 여기에 나타나요.'));
 }
 
 function startCrop(file){const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{S.crop={im,u,zoom:1,ox:0,oy:0};render()};im.onerror=()=>{URL.revokeObjectURL(u);toast('이 사진은 열 수 없어요. 다른 사진을 골라 주세요')};im.src=u}
