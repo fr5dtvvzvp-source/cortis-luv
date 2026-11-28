@@ -2,7 +2,7 @@ import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 import {SUPABASE_URL,SUPABASE_ANON_KEY,EMAIL_DOMAIN} from './config.js';
 const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 const $=s=>document.querySelector(s);
-const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='on')for(const[ev,f]of Object.entries(v))e.addEventListener(ev,f);else if(x==='class')e.className=v;else e.setAttribute(x,v)}for(const c of k.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e};
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='on')for(const[ev,f]of Object.entries(v))e.addEventListener(ev,f);else if(x==='class')e.className=v;else e.setAttribute(x,x==='style'&&typeof v==='string'?v.replace(/font-size:\s*([\d.]+)px/g,(m,n)=>+n>=28?m:'font-size:calc('+n+'px*var(--fs,1))'):v)}for(const c of k.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e};
 const ITEMS=[['cute','','귀여워'],['care','','신경 쓰여'],['like','','니가 좋아'],['sleep','','같이 자'],['fun','','웃겨']];
 const BASE='<ellipse cx="22" cy="15" rx="7" ry="13" fill="#fff" stroke="#6b3a2e" stroke-width="2.5"/><ellipse cx="22" cy="16" rx="3" ry="8" fill="#ffc9d6"/><ellipse cx="42" cy="15" rx="7" ry="13" fill="#fff" stroke="#6b3a2e" stroke-width="2.5"/><ellipse cx="42" cy="16" rx="3" ry="8" fill="#ffc9d6"/><ellipse cx="32" cy="42" rx="23" ry="18" fill="#fff" stroke="#6b3a2e" stroke-width="2.5"/><circle cx="16" cy="46" r="4" fill="#ffb5c7"/><circle cx="48" cy="46" r="4" fill="#ffb5c7"/>';
 const F={
@@ -55,7 +55,8 @@ function applyStyle(){const r=document.documentElement,i=ST.bg[CUR]||0,b=(BGS[CU
  if(i>0&&b){r.style.setProperty('--bgimg',bgOf(i));r.style.setProperty('--bgsz',b.sz);r.style.setProperty('--bg',b.c)}
  if(ST.font!=='basic'){ensureFontLink();r.style.setProperty('--ff',"'"+ST.font+"',sans-serif");r.dataset.ff='1'}else{r.style.removeProperty('--ff');delete r.dataset.ff}
  r.style.setProperty('--fw',String(ST.fw));if(ST.fw!==400)r.dataset.fw='1';else delete r.dataset.fw;
- if(document.body)document.body.style.zoom=ST.fs===100?'':String(ST.fs/100)}
+ r.style.setProperty('--fs',String(ST.fs/100));if(document.body&&document.body.style.zoom)document.body.style.zoom='';if(!window.__fsd){window.__fsd=1;scaleSheets()}}
+function scaleSheets(){const go=rs=>{for(const ru of rs){try{if(ru.cssRules&&!ru.style)go(ru.cssRules);else if(ru.style){const v=ru.style.getPropertyValue('font-size'),m=/^([\d.]+)px$/.exec(v);if(m&&+m[1]<28)ru.style.setProperty('font-size','calc('+m[1]+'px*var(--fs,1))',ru.style.getPropertyPriority('font-size'))}}catch(e){}}};for(const sh of document.styleSheets){try{go(sh.cssRules)}catch(e){}}}
 function styleSave(){try{localStorage.setItem('cl_style',JSON.stringify(ST))}catch(e){}}
 function styleBlock(){ensureFontLink();const bgs=BGS[CUR]||[],cur=ST.bg[CUR]||0,V=THEMES[CUR].vars;
  const tb=(img,sz,col,sel,lab,fn)=>h('button',{class:'ghost','aria-pressed':String(sel),'aria-label':'배경 '+lab,style:'display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px;border-radius:14px;font-size:9.33px;box-shadow:none;border:'+(sel?'3.5px':'2px')+' solid var(--line)',on:{click:fn}},h('span',{style:'display:block;width:52px;height:88px;border-radius:10px;background-color:'+col+';background-image:'+img+';background-size:'+sz+';border:1px solid rgba(0,0,0,.15)'}),lab);
