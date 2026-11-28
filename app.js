@@ -96,7 +96,7 @@ async function loadView(first){
     S.likes=ids.length?ok(await sb.from('likes').select('*').in('post_id',ids)):[];
     S.cmts=ids.length?ok(await sb.from('comments').select('*').in('post_id',ids).order('created_at')):[];
   }
-  if(t==='ask'){S.qs=ok(await sb.rpc('question_list'));const qi=S.qs.map(q=>q.id);S.qcs=qi.length?ok(await sb.from('question_comments').select('*').in('question_id',qi).order('created_at')):[]}
+  if(t==='ask'){S.qs=ok(await sb.rpc('question_list'));const qi=S.qs.map(q=>q.id);S.qcs=qi.length?ok(await sb.rpc('question_comment_list',{p_ids:qi})):[]}
   if(t==='page'){
     S.stk=ok(await sb.rpc('sticker_list',{p_board:S.page}));
     S.sleft=ok(await sb.rpc('stickers_left'));
@@ -119,11 +119,11 @@ chkVer();setInterval(chkVer,60000);document.addEventListener('visibilitychange',
 /* ───── 화면 ───── */
 function render(){
   if(!(S.mv&&!S.admin&&S.me&&S.me.is_admin&&S.me.approved))return render0();
-  const sv={a:S.me.is_admin,o:S.me.is_owner,qs:S.qs,gb:S.gb};
+  const sv={a:S.me.is_admin,o:S.me.is_owner,qs:S.qs,gb:S.gb,qcs:S.qcs};
   S.me.is_admin=false;S.me.is_owner=false;
-  S.qs=(S.qs||[]).map(q=>({...q,author_nick:null}));
+  S.qs=(S.qs||[]).map(q=>({...q,author_nick:null}));S.qcs=(S.qcs||[]).map(q=>({...q,author_nick:null}));
   S.gb=(S.gb||[]).filter(g=>g.mine||S.page===S.me.id).map(g=>({...g,author_nick:g.anon?null:g.author_nick}));
-  try{render0()}finally{S.me.is_admin=sv.a;S.me.is_owner=sv.o;S.qs=sv.qs;S.gb=sv.gb}
+  try{render0()}finally{S.me.is_admin=sv.a;S.me.is_owner=sv.o;S.qs=sv.qs;S.gb=sv.gb;S.qcs=sv.qcs}
   const a=$('#app');if(a.children[0])a.children[0].after(h('div',{class:'card note'},h('p',{class:'sub'},'회원 시점으로 보는 중이에요. 일반 회원에게 보이는 화면과 문구, 버튼이에요.')));
 }
 function render0(){
@@ -236,11 +236,11 @@ function feedView(){
     ps.length?ps.map(postCard):h('div',{class:'card note',style:'margin-top:12px'},h('p',{class:'sub'},'아직 올라온 글이 없어요. 첫 한마디를 남겨 보세요.')));
 }
 function qbody(q){const tg=q.tags||[];const all=q.body.includes('@모두에게');if(!tg.length&&!all)return q.body;const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');const re=new RegExp('('+tg.map(t=>'@'+esc(t.nickname)).concat(all?['@모두에게']:[]).join('|')+')');return q.body.split(re).map(x=>{if(x==='@모두에게')return h('span',{style:'color:#e0709a;font-weight:700'},x);const t=tg.find(y=>'@'+y.nickname===x);return t?h('span',{style:'color:#e0709a;font-weight:700;cursor:pointer',on:{click:()=>go(()=>{S.page=t.id})}},x):x})}
-function questionCard(q){const cm=S.qcs.filter(c=>c.question_id===q.id),open=S.qopen===q.id;const ci=h('input',{maxlength:'100',placeholder:'답변 (100자 이내, 이름이 보여요)','aria-label':'답변'});const send=()=>{const x=ci.value.trim();if(x)act(async()=>ok(await sb.rpc('question_comment_add',{p_q:q.id,p_body:x.slice(0,100)})))};ci.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+function questionCard(q){const cm=S.qcs.filter(c=>c.question_id===q.id),open=S.qopen===q.id;const ci=h('input',{maxlength:'100',placeholder:'답변 (100자 이내, 익명이에요)','aria-label':'답변'});const send=()=>{const x=ci.value.trim();if(x)act(async()=>ok(await sb.rpc('question_comment_add',{p_q:q.id,p_body:x.slice(0,100)})))};ci.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
   return h('div',{class:'card'},h('div',{class:'row'},h('span',{style:'display:inline-flex;width:40px;height:40px;border-radius:50%;background:#eef4ff;align-items:center;justify-content:center;flex:none'},ic('ask',28)),h('div',{class:'grow'},h('b',{},'익명'),h('div',{class:'sub'},ago(q.created_at)),q.author_nick?h('div',{class:'sub',style:'color:#e0709a'},'작성자: '+q.author_nick):null),(q.mine||S.me.is_admin)?h('button',{class:'ghost',on:{click:()=>{if(confirm('이 질문을 삭제할까요?'))act(async()=>ok(await sb.rpc('question_delete',{p_id:q.id})))}}},'삭제'):null),
     h('div',{style:'margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere'},qbody(q)),
     h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'ghost',on:{click:()=>{S.qopen=open?null:q.id;render()}}},[ic('comment',18),' 답변 '+cm.length])),
-    open?h('div',{style:'margin-top:10px'},cm.map(c=>{const cu=S.profiles[c.author]||{nickname:'알 수 없음'};return h('div',{class:'row',style:'margin:6px 0'},av(cu,28),h('div',{class:'grow'},h('b',{},cu.nickname+' '),c.body,h('div',{class:'sub'},ago(c.created_at))),(c.author===S.me.id||S.me.is_owner)?h('button',{class:'ghost',style:'padding:2px 10px',on:{click:()=>act(async()=>ok(await sb.rpc('question_comment_delete',{p_id:c.id})))}},'삭제'):null)}),h('div',{class:'row',style:'margin-top:8px'},ci,h('button',{on:{click:send}},'등록'))):null)}
+    open?h('div',{style:'margin-top:10px'},cm.map(c=>{return h('div',{class:'row',style:'margin:6px 0'},h('span',{style:'display:inline-flex;width:28px;height:28px;border-radius:50%;background:#eef4ff;align-items:center;justify-content:center;flex:none'},ic('ask',20)),h('div',{class:'grow'},h('b',{},'익명'+(c.author_nick?'('+c.author_nick+')':'')+' '),c.body,h('div',{class:'sub'},ago(c.created_at))),(c.mine||S.me.is_owner)?h('button',{class:'ghost',style:'padding:2px 10px',on:{click:()=>act(async()=>ok(await sb.rpc('question_comment_delete',{p_id:c.id})))}},'삭제'):null)}),h('div',{class:'row',style:'margin-top:8px'},ci,h('button',{on:{click:send}},'등록'))):null)}
 function askView(){const cnt=h('span',{class:'sub'},S.qdraft.length+'/200');const sug=h('div',{style:'display:none;margin-top:6px;flex-wrap:wrap;gap:6px'});
   const t=h('textarea',{maxlength:'200',rows:'3',placeholder:'익명으로 질문해 보세요. @를 쓰면 사람을 부를 수 있어요','aria-label':'익명질문'});t.value=S.qdraft;
   const people=()=>Object.values(S.profiles).filter(p=>p.approved&&!p.is_test&&p.id!==S.me.id).sort((a,b)=>a.nickname.localeCompare(b.nickname,'ko'));
@@ -248,7 +248,7 @@ function askView(){const cnt=h('span',{class:'sub'},S.qdraft.length+'/200');cons
   t.addEventListener('input',upd);t.addEventListener('keyup',e=>{if(e.key.startsWith('Arrow'))upd()});t.addEventListener('click',upd);
   const post=()=>{const x=t.value.trim();if(!x)return toast('질문을 적어 주세요');const tags=Object.keys(S.qtags).filter(id=>x.includes('@'+S.qtags[id]));act(async()=>{ok(await sb.rpc('question_add',{p_body:x.slice(0,200),p_tags:tags}));S.qdraft='';S.qtags={}})};
   return h('div',{},h('h2',{class:'row'},ic('ask',26),'익명질문'),
-    h('div',{class:'card'},t,sug,h('div',{class:'row',style:'margin-top:8px'},h('div',{class:'grow sub'},'올린 사람은 항상 익명이에요 · 답변은 이름이 보여요'),cnt,h('button',{on:{click:post}},'익명으로 올리기'))),
+    h('div',{class:'card'},t,sug,h('div',{class:'row',style:'margin-top:8px'},h('div',{class:'grow sub'},'올린 사람도 답변하는 사람도 익명이에요'),cnt,h('button',{on:{click:post}},'익명으로 올리기'))),
     S.qs.length?S.qs.map(questionCard):h('div',{class:'card note',style:'margin-top:12px'},h('p',{class:'sub'},'아직 질문이 없어요. 첫 질문을 남겨 보세요.')))}
 function postCard(p){
   const au=S.profiles[p.author]||{nickname:'알 수 없음'};
