@@ -24,7 +24,7 @@ camera:'<path d="M20 16l4-6h16l4 6" fill="#dcecff"/><rect x="6" y="16" width="52
 heart:'<path d="M32 56L11 35a13 13 0 0 1 21-15a13 13 0 0 1 21 15z" fill="#ff8aa5"/><path d="M20 28q1-5 6-6" stroke="#fff"/>',
 heartO:'<path d="M32 56L11 35a13 13 0 0 1 21-15a13 13 0 0 1 21 15z" fill="#fff"/>',
 comment:'<path d="M10 12h44q4 0 4 4v26q0 4-4 4H34L20 58V46h-10q-4 0-4-4V16q0-4 4-4z" fill="#eadcff"/><circle cx="22" cy="29" r="2" fill="#6b3a2e"/><circle cx="32" cy="29" r="2" fill="#6b3a2e"/><circle cx="42" cy="29" r="2" fill="#6b3a2e"/>',
-back:'<path d="M40 10L18 32l22 22" /><path d="M18 32h34"/>',
+pencil:'<path d="M12 52l4-14L42 12q4-4 8 0l2 2q4 4 0 8L26 48z" fill="#ffe27a"/><path d="M38 16l10 10"/><path d="M12 52l4-14 10 10z" fill="#ffd9b3"/>',back:'<path d="M40 10L18 32l22 22" /><path d="M18 32h34"/>',
 bear:'<circle cx="15" cy="17" r="9" fill="#e7c3a0"/><circle cx="49" cy="17" r="9" fill="#e7c3a0"/><circle cx="32" cy="36" r="22" fill="#f3d5b5"/><ellipse cx="32" cy="44" rx="9" ry="7" fill="#fff"/><circle cx="24" cy="32" r="2.6" fill="#6b3a2e"/><circle cx="40" cy="32" r="2.6" fill="#6b3a2e"/><ellipse cx="32" cy="41" rx="3" ry="2.2" fill="#6b3a2e"/>',
 berry:'<path d="M32 58C14 46 10 28 19 22q13-7 26 0c9 6 5 24-13 36z" fill="#ff8aa5"/><path d="M20 14q12 5 24 0q-5 10-12 10t-12-10z" fill="#9ad98a"/><circle cx="25" cy="34" r="1.8" fill="#fff" stroke="none"/><circle cx="37" cy="33" r="1.8" fill="#fff" stroke="none"/><circle cx="31" cy="44" r="1.8" fill="#fff" stroke="none"/>',
 flower:'<circle cx="32" cy="14" r="11" fill="#ffc9d6"/><circle cx="50" cy="28" r="11" fill="#ffc9d6"/><circle cx="43" cy="50" r="11" fill="#ffc9d6"/><circle cx="21" cy="50" r="11" fill="#ffc9d6"/><circle cx="14" cy="28" r="11" fill="#ffc9d6"/><circle cx="32" cy="34" r="9" fill="#ffe27a"/>',
@@ -39,7 +39,7 @@ const stkIc=(k,n=34)=>{k=OLD[k]||k;return k==='bunny'?ico('cute',n):ic(k,n)};
 
 const S={user:null,me:null,profiles:{},tab:'home',page:null,admin:false,sheet:null,sk:'item',mode:'login',ready:false,
   settings:{daily_limit:3,start_hour:21,end_hour:24},left:0,inbox:[],notes:[],sent:[],posts:[],likes:[],cmts:[],open:null,draft:'',dimg:null,
-  stk:[],gb:[],sleft:0,edit:null,pend:[],alog:[],tbox:null};
+  stk:[],gb:[],sleft:0,edit:null,eh:false,et:false,pend:[],alog:[],tbox:null};
 const hex=n=>Array.from(new TextEncoder().encode(n.trim())).map(b=>b.toString(16).padStart(2,'0')).join('');
 const emailOf=n=>'u'+hex(n)+'@'+(EMAIL_DOMAIN||'cortis.luv');
 const ok=r=>{if(r.error)throw r.error;return r.data};
@@ -107,7 +107,7 @@ function render(){
   if(!S.admin)a.append(h('nav',{},...[['home',[ic('home'),' 홈']],['feed',[ic('chick'),' 코르위터']],['inbox',[ic('mail'),' 받은함'+(S.inbox.length+S.notes.length?' '+(S.inbox.length+S.notes.length):'')]]].map(([k,l])=>h('button',{class:S.tab===k&&!S.page?'':'ghost',on:{click:()=>go(()=>{S.tab=k;S.page=null})}},l))));
   if(S.sheet)a.append(sheetView());
 }
-async function go(f){f();try{await loadView()}catch(e){toast(msg(e))}render()}
+async function go(f){S.et=false;S.eh=false;f();try{await loadView()}catch(e){toast(msg(e))}render()}
 function head(){return h('div',{class:'row cloud'},ico('cute',40),h('h1',{class:'grow'},'CorTis.luv'),S.me.is_admin&&h('button',{class:'ghost',on:{click:()=>go(()=>{S.admin=!S.admin;S.sheet=null})}},S.admin?'참여 화면 보기':'관리 화면 보기'),h('button',{class:'ghost',on:{click:signOut}},'로그아웃'))}
 
 function authView(){
@@ -134,10 +134,10 @@ function authView(){
 function homeView(mine){
   const ni=h('input',{value:mine.nickname,maxlength:'10','aria-label':'닉네임'});
   const f=h('input',{type:'file',accept:'image/*',style:'display:none',on:{change:e=>{const x=e.target.files[0];if(x)act(async()=>{ok(await sb.from('profiles').update({avatar:await shrink(x,96,true,.7)}).eq('id',S.me.id))})}}});
-  const save=()=>{const n=ni.value.trim();if(!n)return;act(async()=>{ok(await sb.from('profiles').update({nickname:n}).eq('id',S.me.id));S.me.nickname=n;toast('저장했어요')})};
+  const save=()=>{const n=ni.value.trim();if(!n)return;act(async()=>{ok(await sb.from('profiles').update({nickname:n}).eq('id',S.me.id));S.me.nickname=n;S.eh=false;toast('저장했어요')})};
   return h('div',{},
-    h('div',{class:'card'},h('div',{class:'row'},h('button',{class:'ghost',style:'padding:0;border-radius:50%','aria-label':'프로필 사진 바꾸기',on:{click:()=>f.click()}},av(mine,64)),f,ni,h('button',{on:{click:save}},'저장')),
-      h('div',{class:'ban'},'오늘 남은 아이템 '+S.left+'개 · 발송 시간 '+S.settings.start_hour+':00~'+S.settings.end_hour+':00 '+(isOpen()?'(지금 보낼 수 있어요)':'(지금은 보낼 수 없어요)'))),
+    h('div',{class:'card'},h('div',{class:'row'},S.eh?h('button',{class:'ghost',style:'padding:0;border-radius:50%','aria-label':'프로필 사진 바꾸기',on:{click:()=>f.click()}},av(mine,64)):av(mine,64),f,S.eh?ni:h('b',{class:'grow'},mine.nickname),S.eh?h('button',{on:{click:save}},'저장'):null),h('div',{style:'margin-top:6px'},h('button',{class:'ghost',style:'padding:1px 10px;font-size:10.33px',on:{click:()=>{S.eh=!S.eh;render()}}},S.eh?'취소':'수정')),
+      h('div',{class:'ban',style:'border-radius:22px'},'오늘 남은 아이템 '+S.left+'개',h('div',{class:'sub'},'발송 시간 '+S.settings.start_hour+':00~'+S.settings.end_hour+':00 '+(isOpen()?'(지금 보낼 수 있어요)':'(지금은 보낼 수 없어요)')))),
     h('p',{},h('button',{class:'ghost',on:{click:()=>go(()=>{S.page=S.me.id})}},[ic('home',18),' 내 페이지'])),
     h('h2',{style:'margin-top:20px'},'가입한 사람들 '+members().length),
     members().length?members().map(p=>h('div',{class:'card row',style:'margin:8px 0'},h('button',{class:'ghost',style:'padding:0;border-radius:50%','aria-label':p.nickname+' 페이지',on:{click:()=>go(()=>{S.page=p.id})}},av(p)),h('div',{class:'grow'},p.nickname),h('button',{on:{click:()=>{S.sheet=p.id;S.sk='item';render()}}},'보내기'))):h('p',{class:'sub'},'아직 가입한 사람이 없어요. 승인되면 여기에 나타나요.'));
@@ -210,8 +210,8 @@ function pageView(){
   const ti=h('input',{maxlength:'20',value:p.title||'',placeholder:'페이지 이름 (20자 이내)','aria-label':'페이지 이름'});
   const t=h('input',{maxlength:'100',placeholder:'방명록 (100자 이내)','aria-label':'방명록'});const an=h('input',{type:'checkbox',style:'width:auto'});
   return h('div',{},h('p',{},h('button',{class:'ghost',on:{click:()=>go(()=>{S.page=null})}},[ic('back',16),' 돌아가기'])),
-    h('div',{class:'row'},av(p,56),h('h2',{style:'margin:0'},p.title||((p.nickname||'')+'님의 페이지'))),
-    mine?h('div',{class:'row',style:'margin-top:8px'},ti,h('button',{on:{click:()=>act(async()=>{ok(await sb.from('profiles').update({title:ti.value.trim().slice(0,20)}).eq('id',S.me.id));toast('페이지 이름을 저장했어요')})}},'이름 바꾸기')):null,
+    h('div',{class:'row'},av(p,56),h('h2',{style:'margin:0'},p.title||((p.nickname||'')+'님의 페이지')),mine&&!S.et?h('button',{class:'ghost','aria-label':'페이지 이름 수정',style:'padding:2px 8px',on:{click:()=>{S.et=true;render()}}},ic('pencil',18)):null),
+    mine&&S.et?h('div',{class:'row',style:'margin-top:8px'},ti,h('button',{on:{click:()=>act(async()=>{ok(await sb.from('profiles').update({title:ti.value.trim().slice(0,20)}).eq('id',S.me.id));S.et=false;toast('페이지 이름을 저장했어요')})}},'저장'),h('button',{class:'ghost',on:{click:()=>{S.et=false;render()}}},'취소')):null,
     h('h2',{style:'margin-top:16px'},'칠판'),
     h('div',{class:'chalk'},S.stk.length?S.stk.map(x=>h('div',{class:'st'},stkIc(x.kind,40),h('small',{},nick(x.sender)),mine?h('button',{class:'ghost',style:'padding:0 6px;font-size:8.33px','aria-label':'스티커 삭제',on:{click:()=>act(async()=>ok(await sb.from('stickers').delete().eq('id',x.id)))}},'삭제'):null)):h('span',{style:'color:#fff'},'아직 스티커가 없어요')),
     mine?null:h('div',{class:'card'},h('div',{class:'sub'},'오늘 남은 스티커 '+S.sleft+'개 (매일 5개씩 채워져요)'),h('div',{class:'row',style:'flex-wrap:wrap;margin-top:6px'},STK.map(([k,nm])=>{const b=h('button',{class:'ghost','aria-label':'스티커 '+nm,on:{click:()=>act(async()=>ok(await sb.rpc('add_sticker',{p_board:id,p_kind:k})))}},stkIc(k,34));b.disabled=!S.sleft;return b}))),
