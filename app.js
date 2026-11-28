@@ -53,7 +53,7 @@ const stkIc=(k,n=34)=>{k=OLD[k]||k;return k==='bunny'?ico('cute',n):ic(k,n)};
 
 const S={user:null,me:null,profiles:{},tab:'home',page:null,admin:false,sheet:null,sk:'item',mode:'login',ready:false,
   settings:{daily_limit:3,start_hour:21,end_hour:24},left:0,inbox:[],notes:[],sent:[],posts:[],likes:[],cmts:[],open:null,draft:'',dimg:null,
-  stk:[],gb:[],sleft:0,edit:null,eh:false,et:false,mlim:[],bgmOn:null,noti:[],nopen:false,nInit:false,asTest:false,tt:'home',tstk:[],pk:null,pend:[],alog:[],am:null,ro:null,tbox:null,qs:[],qcs:[],qopen:null,qdraft:'',qtags:{},crop:null,cu:null};
+  stk:[],gb:[],sleft:0,edit:null,eh:false,et:false,mlim:[],bgmOn:null,noti:[],nopen:false,nInit:false,asTest:false,tt:'home',tstk:[],pk:null,pend:[],alog:[],am:null,ro:null,news:{},tbox:null,qs:[],qcs:[],qopen:null,qdraft:'',qtags:{},crop:null,cu:null};
 const hex=n=>Array.from(new TextEncoder().encode(n.trim())).map(b=>b.toString(16).padStart(2,'0')).join('');
 const emailOf=n=>'u'+hex(n)+'@'+(EMAIL_DOMAIN||'cortis.luv');
 const ok=r=>{if(r.error)throw r.error;return r.data};
@@ -87,6 +87,8 @@ async function loadView(first){
   const[a,b,c]=await Promise.all([sb.rpc('my_inbox'),sb.rpc('my_notes'),sb.rpc('my_sent_replies')]);
   S.inbox=ok(a);S.notes=ok(b);S.sent=ok(c);{const old=new Set(S.noti.map(x=>x.id));S.noti=ok(await sb.from('notifications').select('*').eq('user_id',S.me.id).order('created_at',{ascending:false}).limit(50));if(S.nInit&&S.noti.some(x=>!x.is_read&&!old.has(x.id)))toast('새 알림이 왔어요');S.nInit=true}
   const t=S.admin?'admin':S.page?'page':S.tab;
+  if(t==='feed'||t==='ask')await sb.rpc('mark_seen',{p_tab:t});
+  try{S.news=ok(await sb.rpc('tab_news'))||{}}catch(e){}
   if(t==='home')S.left=ok(await sb.rpc('items_left'));
   if(t==='feed'){
     S.posts=ok(await sb.from('posts').select('*').order('created_at',{ascending:false}).limit(100));
@@ -125,7 +127,7 @@ function render(){
   a.append(head());
   const mine=S.profiles[S.me.id]||S.me;
   a.append(S.admin?(S.asTest&&S.me.is_owner?testView():adminView()):S.page?pageView():S.tab==='home'?homeView(mine):S.tab==='feed'?feedView():S.tab==='ask'?askView():inboxView());
-  if(!S.admin)a.append(h('nav',{},...[['home',[ic('home'),' 홈']],['feed',[ic('chick'),' 코르위터']],['ask',[ic('ask'),' 익명질문']],['inbox',[ic('mail'),' 받은함'+(S.inbox.length+S.notes.length?' '+(S.inbox.length+S.notes.length):'')]]].map(([k,l])=>h('button',{class:S.tab===k&&!S.page?'':'ghost',on:{click:()=>go(()=>{S.tab=k;S.page=null})}},l))));
+  if(!S.admin)a.append(h('nav',{},...[['home',[ic('home'),' 홈']],['feed',[ic('chick'),' 코르위터']],['ask',[ic('ask'),' 익명질문']],['inbox',[ic('mail'),' 받은함'+(S.inbox.length+S.notes.length?' '+(S.inbox.length+S.notes.length):'')]]].map(([k,l])=>h('button',{class:S.tab===k&&!S.page?'':'ghost',style:'position:relative',on:{click:()=>go(()=>{S.tab=k;S.page=null})}},l,S.news&&S.news[k]&&!(S.tab===k&&!S.page)?h('span',{'aria-label':'새 글',style:'position:absolute;top:2px;right:6px;width:10px;height:10px;border-radius:50%;background:#ff3b3b;border:2px solid var(--line)'}):null))));
   if(S.sheet)a.append(sheetView());if(S.crop)a.append(cropView());if(S.nopen)a.append(notiSheet());
 }
 async function go(f){S.et=false;S.eh=false;S.pk=null;S.sel=null;f();try{await loadView()}catch(e){toast(msg(e))}render()}
