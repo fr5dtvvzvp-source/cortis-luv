@@ -147,7 +147,7 @@ async function loadView(first){
   S.profiles={};pr.forEach(p=>S.profiles[p.id]=p);const mp=S.profiles[S.me.id];if(mp){S.me.is_admin=mp.is_admin;S.me.is_owner=mp.is_owner;if(!mp.is_admin)S.admin=false}
   S.settings=ok(await sb.from('settings').select('*').single());
   const[a,b,c]=await Promise.all([sb.rpc('my_inbox'),sb.rpc('my_notes'),sb.rpc('my_sent_replies')]);
-  S.inbox=ok(a);S.notes=ok(b);S.sent=ok(c);try{S.out=ok(await sb.rpc('my_sent_all'))||S.out}catch(e){}try{S.favs=new Set((ok(await sb.from('member_fav').select('fav_id').eq('user_id',S.me.id))||[]).map(x=>x.fav_id))}catch(e){}{const old=new Set(S.noti.map(x=>x.id));S.noti=ok(await sb.from('notifications').select('*').eq('user_id',S.me.id).order('created_at',{ascending:false}).limit(50));if(S.nInit&&S.noti.some(x=>!x.is_read&&!old.has(x.id)))toast('새 알림이 왔어요');S.nInit=true}
+  S.inbox=ok(a);S.notes=ok(b);S.sent=ok(c);try{S.out=ok(await sb.rpc('my_sent_all'))||S.out}catch(e){}try{S.hides=new Set((ok(await sb.rpc('my_hides'))||[]).map(x=>x.kind+':'+x.ref_id))}catch(e){}try{S.favs=new Set((ok(await sb.from('member_fav').select('fav_id').eq('user_id',S.me.id))||[]).map(x=>x.fav_id))}catch(e){}{const old=new Set(S.noti.map(x=>x.id));S.noti=ok(await sb.from('notifications').select('*').eq('user_id',S.me.id).order('created_at',{ascending:false}).limit(50));if(S.nInit&&S.noti.some(x=>!x.is_read&&!old.has(x.id)))toast('새 알림이 왔어요');S.nInit=true}
   const t=S.admin?'admin':S.page?'page':S.tab;
   if(t==='feed'||t==='ask')await sb.rpc('mark_seen',{p_tab:t});
   try{S.news=ok(await sb.rpc('tab_news'))||{}}catch(e){}
@@ -608,15 +608,30 @@ function itemGrid(list,mode){return h('div',{style:'display:grid;grid-template-c
   if(mode){const hide=mode==='hide';return h('div',{style:st+';border:2px solid var(--line);background:var(--card,#fff)'},e,lab,h('div',{style:'font-size:10px;color:#b9b0ab'},when(r.created_at)),h('button',{class:'ghost','aria-label':n+(hide?' 숨기기':' 복구하기'),style:'padding:2px 10px;font-size:10.33px;margin-top:4px',on:{click:()=>setHide(r,hide)}},hide?'숨기기':'복구'))}
   return h('button',{class:'ghost',style:st,on:{click:()=>{lab.textContent=when(r.created_at);clearTimeout(t);t=setTimeout(()=>{lab.textContent=n},1800)}}},e,lab)}))}
 async function setHide(r,hide){r.hidden=hide;render();try{ok(await sb.rpc('item_hide',{p_id:r.id,p_hide:hide}))}catch(e){r.hidden=!hide;render();toast('바꾸지 못했어요')}}
+async function setH(k,id,hide){const key=k+':'+id;if(!S.hides)S.hides=new Set();hide?S.hides.add(key):S.hides.delete(key);render();try{ok(await sb.rpc('set_hide',{p_kind:k,p_id:id,p_hide:hide}))}catch(er){hide?S.hides.delete(key):S.hides.add(key);render();toast('바꾸지 못했어요')}}
 function inboxView(){
-  const grid=(list,cell)=>h('div',{style:'display:grid;grid-template-columns:repeat(4,1fr);gap:8px'},...list.map(cell));
-  return h('div',{},h('div',{class:'row'},h('h2',{class:'grow',style:'margin:0'},'받은 아이템'),S.inbox.length?h('button',{class:S.imode?'':'ghost',style:'padding:2px 12px;font-size:10.33px',on:{click:()=>{S.imode=!S.imode;render()}}},S.imode?'관리 끝내기':'관리'):null),
-    (()=>{const vis=S.inbox.filter(x=>!x.hidden),hid=S.inbox.filter(x=>x.hidden);return h('div',{},S.imode?h('div',{},h('p',{class:'sub'},'숨기면 목록에서 보이지 않아요. 아래 숨긴 아이템에서 다시 복구할 수 있어요.'),vis.length?itemGrid(vis,'hide'):h('p',{class:'sub'},'보이는 아이템이 없어요.'),h('h2',{style:'margin-top:16px'},'숨긴 아이템 '+hid.length),hid.length?itemGrid(hid,'restore'):h('p',{class:'sub'},'숨긴 아이템이 없어요.')):(vis.length?itemGrid(vis):h('p',{class:'sub'},S.inbox.length?'보이는 아이템이 없어요. 관리에서 숨긴 아이템을 복구할 수 있어요.':'아직 받은 아이템이 없어요.')))})(),
-    h('h2',{style:'margin-top:20px'},'받은 쪽지'),S.notes.length?grid(S.notes,n=>h('button',{class:'ghost','aria-label':'쪽지 '+noteSender(n),style:'display:flex;flex-direction:column;align-items:center;padding:8px 2px;box-shadow:none;border-radius:18px;min-width:0',on:{click:()=>{S.pop=n.id;render()}}},noteIco(n),h('div',{style:'font-size:10.33px;line-height:1.3;overflow-wrap:anywhere;margin-top:2px'},noteSender(n)))):h('p',{class:'sub'},'아직 받은 쪽지가 없어요.'),
-    h('h2',{style:'margin-top:20px'},'내가 보낸 아이템'),
-    (()=>{const O=S.out||{items:[],notes:[]};if(!O.items.length)return h('p',{class:'sub'},'아직 보낸 아이템이 없어요.');const st='display:flex;flex-direction:column;align-items:center;padding:8px 2px;border-radius:18px;min-width:0;border:2px solid var(--line);background:var(--card,#fff);color:var(--ink)';return h('div',{style:'display:grid;grid-template-columns:repeat(4,1fr);gap:8px'},...O.items.map(r=>{const[,e,n]=item(r.kind,r);e.firstChild&&e.firstChild.setAttribute&&e.firstChild.setAttribute('width','44');return h('div',{style:st},e,h('div',{style:'font-size:10.33px;line-height:1.3;overflow-wrap:anywhere;margin-top:2px'},n),h('div',{style:'font-size:10px;overflow-wrap:anywhere;margin-top:2px;font-weight:700'},(r.receiver_nick||'탈퇴한 회원')+'님'),h('div',{style:'font-size:10px;opacity:.6'},when(r.created_at)))}))})(),
-    h('h2',{style:'margin-top:20px'},'내가 보낸 쪽지'),
-    (()=>{const O=S.out||{items:[],notes:[]};if(!O.notes.length)return h('p',{class:'sub'},'아직 보낸 쪽지가 없어요.');return h('div',{style:'display:grid;grid-template-columns:repeat(4,1fr);gap:8px'},...O.notes.map(n=>h('button',{class:'ghost','aria-label':'보낸 쪽지 '+(n.receiver_nick||'탈퇴한 회원'),style:'display:flex;flex-direction:column;align-items:center;padding:8px 2px;box-shadow:none;border-radius:18px;min-width:0',on:{click:()=>{S.sp=n.id;render()}}},noteIco(n),h('div',{style:'font-size:10.33px;line-height:1.3;overflow-wrap:anywhere;margin-top:2px'},(n.receiver_nick||'탈퇴한 회원')+'님'))))})());
+  if(!S.hides)S.hides=new Set();
+  const O=S.out||{items:[],notes:[]};
+  const isH=(k,r)=>k==='ri'?!!r.hidden:S.hides.has(k+':'+r.id);
+  const flip=(k,r)=>{const hide=!isH(k,r);if(k==='ri')setHide(r,hide);else setH(k,r.id,hide)};
+  const nick=r=>(r.receiver_nick||'탈퇴한 회원')+'님';
+  const ico=(k,r,w)=>{if(k==='ri'||k==='si'){const[,e]=item(r.kind,r);e.firstChild&&e.firstChild.setAttribute&&e.firstChild.setAttribute('width',String(w));return e}const e=noteIco(r);e.firstChild&&e.firstChild.setAttribute&&e.firstChild.setAttribute('width',String(w));e.firstChild&&e.firstChild.setAttribute&&e.firstChild.setAttribute('height',String(w));return e};
+  const lab=(k,r)=>k==='ri'?item(r.kind,r)[2]:k==='rn'?noteSender(r):k==='si'?item(r.kind,r)[2]+' · '+nick(r):nick(r);
+  const st='display:flex;flex-direction:column;align-items:center;padding:8px 2px;box-shadow:none;border-radius:18px;min-width:0';
+  const ls='font-size:10.33px;line-height:1.3;overflow-wrap:anywhere;margin-top:2px;text-align:center';
+  const cell=(k,r,mode)=>{const e=ico(k,r,44),l=h('div',{style:ls},lab(k,r));
+    if(mode==='manage')return h('div',{style:st+';border:2px solid var(--line);background:var(--card,#fff);color:var(--ink)'},e,l,h('div',{style:'font-size:10px;opacity:.6'},when(r.created_at)),h('button',{class:'ghost','aria-label':lab(k,r)+' 숨기기',style:'padding:2px 10px;font-size:10.33px;margin-top:4px',on:{click:()=>flip(k,r)}},'숨기기'));
+    let t=null;return h('button',{class:'ghost','aria-label':lab(k,r),style:st,on:{click:()=>{if(k==='rn'){S.pop=r.id;render()}else if(k==='sn'){S.sp=r.id;render()}else{l.textContent=when(r.created_at);clearTimeout(t);t=setTimeout(()=>{l.textContent=lab(k,r)},1800)}}}},e,l)};
+  const grid=kids=>h('div',{style:'display:grid;grid-template-columns:repeat(4,1fr);gap:8px'},...kids);
+  const sec=(title,list,k,empty)=>{const vis=list.filter(x=>!isH(k,x));return h('div',{},h('h2',{style:'margin-top:20px'},title),vis.length?grid(vis.map(r=>cell(k,r,S.imode?'manage':'norm'))):h('p',{class:'sub'},list.length?'보이는 항목이 없어요.':empty))};
+  const hid=[].concat(S.inbox.filter(x=>isH('ri',x)).map(r=>['ri',r]),S.notes.filter(x=>isH('rn',x)).map(r=>['rn',r]),O.items.filter(x=>isH('si',x)).map(r=>['si',r]),O.notes.filter(x=>isH('sn',x)).map(r=>['sn',r]));
+  return h('div',{},h('div',{class:'row'},h('h2',{class:'grow',style:'margin:0'},'꾸러미'),h('button',{class:S.imode?'':'ghost',style:'padding:2px 12px;font-size:10.33px',on:{click:()=>{S.imode=!S.imode;render()}}},S.imode?'관리 끝내기':'관리')),
+    S.imode?h('p',{class:'sub',style:'margin-top:8px'},'숨기면 목록에서 보이지 않아요. 아래 숨긴 목록에서 아이콘을 누르면 되돌려요.'):null,
+    sec('받은 아이템',S.inbox,'ri','아직 받은 아이템이 없어요.'),
+    sec('받은 쪽지',S.notes,'rn','아직 받은 쪽지가 없어요.'),
+    sec('내가 보낸 아이템',O.items,'si','아직 보낸 아이템이 없어요.'),
+    sec('내가 보낸 쪽지',O.notes,'sn','아직 보낸 쪽지가 없어요.'),
+    S.imode?h('div',{},h('h2',{style:'margin-top:20px'},'숨긴 목록 '+hid.length),hid.length?h('div',{style:'display:grid;grid-template-columns:repeat(6,1fr);gap:6px'},...hid.map(([k,r])=>h('button',{class:'ghost','aria-label':lab(k,r)+' 되돌리기',style:'display:flex;justify-content:center;padding:6px 0;box-shadow:none;border-radius:14px;min-width:0',on:{click:()=>flip(k,r)}},ico(k,r,32)))):h('p',{class:'sub'},'숨긴 항목이 없어요.')):null)
 }
 
 function feedView(){
