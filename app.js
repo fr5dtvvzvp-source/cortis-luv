@@ -944,4 +944,10 @@ function testView(){const box=S.tbox,T=Object.values(S.profiles).find(p=>p.is_te
 load();
 setInterval(()=>{const a=document.activeElement;if(!S.user||!S.me||!S.me.approved||S.sheet||(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT')))return;loadView().then(render).catch(()=>{})},20000);
 
-
+const SITE_CUT=Date.parse('2026-11-30T18:00:00+09:00');
+let siteOff=0,siteLocked=false;
+function siteClose(){if(siteLocked)return;siteLocked=true;try{sb.removeAllChannels()}catch(_){}try{sb.auth.signOut({scope:'local'})}catch(_){}try{const hi=setTimeout(()=>{},0);for(let i=0;i<=hi+50;i++){clearTimeout(i);clearInterval(i)}}catch(_){}
+ document.open();document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CorTis.luv</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fff8f3;font-family:sans-serif;color:#5a3329;text-align:center"><div style="padding:24px"><div style="font-size:22px;font-weight:800">사이트가 닫혔어요</div><p style="margin-top:12px;font-size:15px">CorTis.luv는 11월 30일 18:00에 문을 닫았어요.</p></div></body></html>');document.close()}
+function siteChk(){if(Date.now()+siteOff>=SITE_CUT)siteClose()}
+async function siteSync(){try{const r=await fetch(location.origin+'/?t='+Date.now(),{method:'HEAD',cache:'no-store'});const d=Date.parse(r.headers.get('date')||'');if(d)siteOff=d-Date.now()}catch(_){}siteChk()}
+siteChk();siteSync();setInterval(siteChk,20000);setInterval(siteSync,300000);
