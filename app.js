@@ -191,7 +191,7 @@ function render(){
 }
 function render0(){
   const a=$('#app');a.replaceChildren();pgLife();
-  if(!S.ready){a.append(h('p',{class:'note'},'불러오는 중이에요…'));return}
+  if(!S.ready){a.append(h('p',{class:'note'},'불러오는 중이에요…'));return}noticeTick();
   if(!S.user){a.append(authView());return}
   if(!S.me){a.append(h('p',{class:'note'},'프로필을 불러오지 못했어요.'),h('p',{class:'note'},h('button',{on:{click:signOut}},'로그아웃')));return}
   if(S.me.must_change_pw){a.append(pwView());return}
@@ -534,6 +534,9 @@ function hmSheetDraw(){const old=document.getElementById('hmm');if(!HM.sh){if(ol
   body=[h('p',{class:'sub'},HM.l.length?'다리에 있는 모두가 같이 들어요 · '+HM.l.length+'곡':'신청된 노래가 없어요'),...rows,h('div',{class:'row',style:'gap:8px;margin-top:10px;flex-wrap:wrap'},h('button',{on:{click:hmToggle}},HM.on?'소리 끄기':'노래 듣기'),h('button',{on:{click:()=>hmSheet('add')}},'노래 신청'),HM.l.length?h('button',{class:'ghost',on:{click:hmSkip}},'건너뛰기'):null),h('p',{class:'sub',style:'font-size:11px'},'노래가 끝나면 다음 곡이 자동으로 나와요. 내가 신청한 곡만 지울 수 있어요.')]}
  const m=h('div',{id:'hmm',class:'mask',on:{click:e=>{if(e.target.classList.contains('mask'))hmClose()}}},h('div',{class:'sheet',role:'dialog','aria-label':title,style:'max-height:88vh;overflow:auto'},h('div',{class:'row'},h('h2',{style:'margin:0'},title),h('div',{class:'grow'}),h('button',{class:'ghost','aria-label':'닫기',style:'padding:4px 8px',on:{click:hmClose}},ic('x',18))),...body));
  if(old)old.replaceWith(m);else document.body.append(m)}
+async function noticeTick(){if(!S.user||!S.me||!S.me.id||window.__nc===S.me.id)return;window.__nc=S.me.id;try{const p=ok(await sb.rpc('notice_pending',{p_key:'close-1130'}));if(p===true)noticeShow()}catch(e){window.__nc=null}}
+function noticeShow(){if(document.getElementById('ncm'))return;const done=async()=>{const m=document.getElementById('ncm');if(m)m.remove();try{ok(await sb.rpc('notice_ack',{p_key:'close-1130'}))}catch(_){}};
+ document.body.append(h('div',{id:'ncm',class:'mask'},h('div',{class:'sheet',role:'dialog','aria-label':'공지',style:'text-align:center'},h('div',{class:'row'},h('h2',{style:'margin:0'},'공지'),h('div',{class:'grow'}),h('button',{class:'ghost','aria-label':'닫기',style:'padding:4px 8px',on:{click:done}},ic('x',18))),h('p',{style:'font-size:16px;font-weight:800;margin:18px 0 6px'},'사이트를 닫아요'),h('p',{style:'margin:0 0 16px'},'11월 30일 월요일 18:00에 CorTis.luv를 닫아요.'),h('button',{on:{click:done}},'확인'))))}
 function hanBg(m,ph){ph=ph||hanPh();
 var H={dawn:{sk:['#aab4e6','#ffc8c8','#ffe7cd'],sl:'#a99fc2',wt:'#b9c4e8',wb:'#a2b0de',wv:'#e3e8fb',cl:'#ffe3e3',sun:[96,298,30,'#ffdca0'],rf:'#ffe8c4',st:0,wi:0,lg:1,dk:'#eadbd8',rl:'#f8ece9',pr:'#d3c3c3'},
 day:{sk:['#8fcdf1','#c9e6f7','#e8f5fb'],sl:'#bcd4e6',wt:'#92c9ea',wb:'#82bde3',wv:'#c4e4f6',cl:'#fffefb',sun:0,rf:0,st:0,wi:0,lg:0,dk:'#e9e2d8',rl:'#f5f1ea',pr:'#cfc6ba'},
