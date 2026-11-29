@@ -941,3 +941,4 @@ function testView(){const box=S.tbox,T=Object.values(S.profiles).find(p=>p.is_te
 load();
 setInterval(()=>{const a=document.activeElement;if(!S.user||!S.me||!S.me.approved||S.sheet||(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT')))return;loadView().then(render).catch(()=>{})},20000);
 
+
